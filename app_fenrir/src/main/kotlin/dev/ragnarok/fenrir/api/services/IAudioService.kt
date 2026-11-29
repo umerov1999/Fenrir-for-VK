@@ -50,7 +50,7 @@ class IAudioService : IServiceRest() {
                 "sort" to sort,
                 "search_own" to searchOwn,
                 "offset" to offset,
-                "count" to count
+                "count" to count, "quality" to "hq"
             ), items(VKApiAudio.serializer())
         )
     }
@@ -149,7 +149,7 @@ class IAudioService : IServiceRest() {
                 "owner_id" to ownerId,
                 "offset" to offset,
                 "count" to count,
-                "access_key" to accessKey
+                "access_key" to accessKey, "quality" to "hq"
             ), items(VKApiAudio.serializer())
         )
     }
@@ -162,7 +162,7 @@ class IAudioService : IServiceRest() {
     ): Flow<BaseResponse<Items<VKApiAudio>>> {
         return rest.request(
             "audio.getAudiosByArtist",
-            form("artist_id" to artistId, "offset" to offset, "count" to count),
+            form("artist_id" to artistId, "offset" to offset, "count" to count, "quality" to "hq"),
             items(VKApiAudio.serializer())
         )
     }
@@ -174,7 +174,7 @@ class IAudioService : IServiceRest() {
     ): Flow<BaseResponse<List<VKApiAudio>>> {
         return rest.request(
             "audio.getPopular",
-            form("only_eng" to onlyEng, "genre_id" to genre, "count" to count),
+            form("only_eng" to onlyEng, "genre_id" to genre, "count" to count, "quality" to "hq"),
             baseList(VKApiAudio.serializer())
         )
     }
@@ -185,7 +185,7 @@ class IAudioService : IServiceRest() {
     ): Flow<BaseResponse<Items<VKApiAudio>>> {
         return rest.request(
             "audio.getRecommendations",
-            form("user_id" to userId, "count" to count),
+            form("user_id" to userId, "count" to count, "quality" to "hq"),
             items(VKApiAudio.serializer())
         )
     }
@@ -196,7 +196,7 @@ class IAudioService : IServiceRest() {
     ): Flow<BaseResponse<Items<VKApiAudio>>> {
         return rest.request(
             "audio.getRecommendations",
-            form("target_audio" to audio, "count" to count),
+            form("target_audio" to audio, "count" to count, "quality" to "hq"),
             items(VKApiAudio.serializer())
         )
     }
@@ -204,7 +204,7 @@ class IAudioService : IServiceRest() {
     fun getById(audios: String?): Flow<BaseResponse<List<VKApiAudio>>> {
         return rest.request(
             "audio.getById",
-            form("audios" to audios),
+            form("audios" to audios, "quality" to "hq"),
             baseList(VKApiAudio.serializer())
         )
     }
@@ -406,7 +406,12 @@ class IAudioService : IServiceRest() {
     ): Flow<BaseResponse<VKApiCatalogV2ListResponse>> {
         return rest.request(
             "catalog.getAudio",
-            form("owner_id" to ownerId, "need_blocks" to needBlocks, "url" to url),
+            form(
+                "owner_id" to ownerId,
+                "need_blocks" to needBlocks,
+                "url" to url,
+                "quality" to "hq"
+            ),
             base(VKApiCatalogV2ListResponse.serializer())
         )
     }
@@ -417,7 +422,7 @@ class IAudioService : IServiceRest() {
     ): Flow<BaseResponse<VKApiCatalogV2ListResponse>> {
         return rest.request(
             "catalog.getAudioArtist",
-            form("artist_id" to artistId, "need_blocks" to needBlocks),
+            form("artist_id" to artistId, "need_blocks" to needBlocks, "quality" to "hq"),
             base(VKApiCatalogV2ListResponse.serializer())
         )
     }
@@ -428,7 +433,7 @@ class IAudioService : IServiceRest() {
     ): Flow<BaseResponse<VKApiCatalogV2SectionResponse>> {
         return rest.request(
             "catalog.getSection",
-            form("section_id" to sectionId, "start_from" to startFrom),
+            form("section_id" to sectionId, "start_from" to startFrom, "quality" to "hq"),
             base(VKApiCatalogV2SectionResponse.serializer())
         )
     }
@@ -439,7 +444,7 @@ class IAudioService : IServiceRest() {
     ): Flow<BaseResponse<VKApiCatalogV2BlockResponse>> {
         return rest.request(
             "catalog.getBlockItems",
-            form("block_id" to blockId, "start_from" to startFrom),
+            form("block_id" to blockId, "start_from" to startFrom, "quality" to "hq"),
             base(VKApiCatalogV2BlockResponse.serializer())
         )
     }
@@ -451,7 +456,12 @@ class IAudioService : IServiceRest() {
     ): Flow<BaseResponse<VKApiCatalogV2ListResponse>> {
         return rest.request(
             "catalog.getAudioSearch",
-            form("query" to query, "context" to context, "need_blocks" to needBlocks),
+            form(
+                "query" to query,
+                "context" to context,
+                "need_blocks" to needBlocks,
+                "quality" to "hq"
+            ),
             base(VKApiCatalogV2ListResponse.serializer())
         )
     }

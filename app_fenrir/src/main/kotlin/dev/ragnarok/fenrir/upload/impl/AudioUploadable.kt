@@ -53,15 +53,15 @@ class AudioUploadable(private val context: Context, private val networker: INetw
                     )
                 } else {
                     val filename = UploadUtils.findFileName(context, uri)
-                    var TrackName = filename?.replace(".mp3", "").orEmpty()
-                    var Artist = ""
-                    val arr = TrackName.split(" - ".toRegex()).toTypedArray()
+                    var trackName = filename?.replace(".mp3", "").orEmpty()
+                    var artist = ""
+                    val arr = trackName.split(" - ".toRegex()).toTypedArray()
                     if (arr.size > 1) {
-                        Artist = arr[0]
-                        TrackName = TrackName.replace("$Artist - ", "")
+                        artist = arr[0]
+                        trackName = trackName.replace("$artist - ", "")
                     }
-                    val finalArtist = Artist
-                    val finalTrackName = TrackName
+                    val finalArtist = artist
+                    val finalTrackName = trackName
                     networker.uploads()
                         .uploadAudioRx(
                             server.url ?: throw NotFoundException("Upload url empty!"),

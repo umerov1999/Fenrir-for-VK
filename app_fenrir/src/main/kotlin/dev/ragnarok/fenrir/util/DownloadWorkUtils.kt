@@ -999,17 +999,13 @@ object DownloadWorkUtils {
                             val pathAudio = file_v.build()
                             val pathCover = cover_file.build()
                             var ifGenre: String? = null
-                            val commentText = if (audio.lyricsId != 0) {
-                                val LyricString: String? = InteractorFactory.audio
-                                    .getLyrics(account_id, audio).syncSingleSafe()
-                                if (LyricString.isNullOrEmpty()) {
-                                    Audio.AudioCommentTag(audio.ownerId, audio.id).toText()
-                                } else {
-                                    Audio.AudioCommentTag(audio.ownerId, audio.id, LyricString)
-                                        .toText()
-                                }
-                            } else {
+                            val lyricString: String? = InteractorFactory.audio
+                                .getLyrics(account_id, audio).syncSingleSafe()
+                            val commentText = if (lyricString.isNullOrEmpty()) {
                                 Audio.AudioCommentTag(audio.ownerId, audio.id).toText()
+                            } else {
+                                Audio.AudioCommentTag(audio.ownerId, audio.id, lyricString)
+                                    .toText()
                             }
                             if (audio.genreByID3 != 0) {
                                 ifGenre = audio.genreByID3.toString()

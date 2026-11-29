@@ -1,6 +1,7 @@
 package dev.ragnarok.filegallery.fragment.tagdir
 
 import android.content.Context
+import android.graphics.drawable.Animatable
 import android.view.ContextMenu
 import android.view.LayoutInflater
 import android.view.View
@@ -16,6 +17,7 @@ import dev.ragnarok.filegallery.Constants
 import dev.ragnarok.filegallery.R
 import dev.ragnarok.filegallery.filePathToUrl
 import dev.ragnarok.filegallery.media.music.MusicPlaybackController
+import dev.ragnarok.filegallery.media.music.MusicPlaybackController.currentAudio
 import dev.ragnarok.filegallery.media.music.PlayerStatus
 import dev.ragnarok.filegallery.model.Audio
 import dev.ragnarok.filegallery.model.FileType
@@ -27,8 +29,6 @@ import dev.ragnarok.filegallery.settings.Settings
 import dev.ragnarok.filegallery.toColor
 import dev.ragnarok.filegallery.util.AppTextUtils.pluralNumerical
 import dev.ragnarok.filegallery.util.Utils
-import dev.ragnarok.filegallery.util.coroutines.CancelableJob
-import dev.ragnarok.filegallery.util.coroutines.CoroutinesUtils.sharedFlowToMain
 import dev.ragnarok.filegallery.view.natives.animation.ThorVGLottieView
 
 class TagDirAdapter(context: Context, private var data: List<TagDir>) :
@@ -37,29 +37,32 @@ class TagDirAdapter(context: Context, private var data: List<TagDir>) :
     private var clickListener: ClickListener? = null
     private var recyclerView: RecyclerView? = null
     private val colorOnSurface = CurrentTheme.getColorOnSurface(context)
-    private var currAudio: Audio? = MusicPlaybackController.currentAudio
-    private var mPlayerDisposable = CancelableJob()
+    private var currAudio: Audio? = currentAudio
 
     fun setItems(data: List<TagDir>) {
         this.data = data
         notifyDataSetChanged()
     }
 
-    private fun onServiceBindEvent(@PlayerStatus status: Int) {
+    fun onServiceBindEvent(@PlayerStatus status: Int) {
         when (status) {
             PlayerStatus.UPDATE_METADATA, PlayerStatus.SERVICE_KILLED, PlayerStatus.UPDATE_PLAY_PAUSE -> {
-                updateAudio(currAudio)
-                currAudio = MusicPlaybackController.currentAudio
-                updateAudio(currAudio)
+                val tmpCurrAudio = currAudio
+                currAudio = currentAudio
+
+                if (status != PlayerStatus.UPDATE_METADATA || tmpCurrAudio != currAudio) {
+                    updateAudio(tmpCurrAudio)
+                    updateAudio(currAudio)
+                }
             }
 
             PlayerStatus.REPEAT_MODE_CHANGED, PlayerStatus.SHUFFLE_MODE_CHANGED, PlayerStatus.UPDATE_PLAY_LIST, PlayerStatus.UPDATE_TRACK_INFO -> {}
         }
     }
 
-    private fun getIndexAudio(audio: Audio?): Int {
+    private fun getIndexAudio(startPos: Int, audio: Audio?): Int {
         audio ?: return -1
-        for (i in data.indices) {
+        for (i in startPos..<data.size) {
             if (data[i].fileNameHash == audio.id && data[i].filePathHash == audio.ownerId) {
                 return i
             }
@@ -68,9 +71,11 @@ class TagDirAdapter(context: Context, private var data: List<TagDir>) :
     }
 
     private fun updateAudio(audio: Audio?) {
-        val pos = getIndexAudio(audio)
-        if (pos != -1) {
-            notifyItemChanged(pos)
+        audio ?: return
+        var pos = getIndexAudio(0, audio)
+        while (pos != -1) {
+            notifyItemRangeChanged(pos, 1)
+            pos = getIndexAudio(pos + 1, audio)
         }
     }
 
@@ -168,8 +173,10 @@ class TagDirAdapter(context: Context, private var data: List<TagDir>) :
         audio: TagDir
     ) {
         if (audio.fileNameHash != currAudio?.id && audio.filePathHash != currAudio?.ownerId) {
-            holder.visual.setImageResource(R.drawable.song)
-            holder.icon.clearColorFilter()
+            if (holder.visual.drawable is Animatable || holder.visual.drawable == null) {
+                holder.visual.setImageResource(R.drawable.song)
+                holder.icon.clearColorFilter()
+            }
             return
         }
         when (MusicPlaybackController.playerStatus()) {
@@ -231,19 +238,11 @@ class TagDirAdapter(context: Context, private var data: List<TagDir>) :
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
         super.onAttachedToRecyclerView(recyclerView)
         this.recyclerView = recyclerView
-        mPlayerDisposable.set(
-            MusicPlaybackController.observeServiceBinding()
-                .sharedFlowToMain {
-                    onServiceBindEvent(
-                        it
-                    )
-                })
     }
 
     override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
         super.onDetachedFromRecyclerView(recyclerView)
         this.recyclerView = null
-        mPlayerDisposable.cancel()
     }
 
     interface ClickListener {

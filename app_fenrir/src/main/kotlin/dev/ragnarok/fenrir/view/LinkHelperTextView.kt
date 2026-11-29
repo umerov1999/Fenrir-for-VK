@@ -269,63 +269,63 @@ class LinkHelperTextView : WrapWidthTextView, ClickableForegroundColorSpan.OnHas
                                     true
                                 )
                             )
-                            menus.header(
-                                url,
-                                R.drawable.ic_play_youtube,
-                                null
-                            )
-                            menus.columns(1)
-                            menus.show(
-                                (context as FragmentActivity).supportFragmentManager,
-                                "url_options"
-                            ) { _, option ->
-                                when (option.id) {
-                                    1 -> {
-                                        val intent = Intent()
-                                        intent.data = url.toUri()
-                                        intent.action = Intent.ACTION_VIEW
-                                        intent.component = ComponentName(
-                                            AppPrefs.revanced?.first.orEmpty(),
-                                            AppPrefs.revanced?.second.orEmpty()
-                                        )
-                                        context.startActivity(intent)
-                                    }
-
-                                    2 -> {
-                                        if (AppPrefs.isNewPipeInstalled(context)) {
+                                .header(
+                                    url,
+                                    R.drawable.ic_play_youtube,
+                                    null
+                                )
+                                .columns(1)
+                                .show(
+                                    (context as FragmentActivity).supportFragmentManager,
+                                    "url_options"
+                                ) { _, option ->
+                                    when (option.id) {
+                                        1 -> {
                                             val intent = Intent()
                                             intent.data = url.toUri()
                                             intent.action = Intent.ACTION_VIEW
                                             intent.component = ComponentName(
-                                                "org.schabi.newpipe",
-                                                "org.schabi.newpipe.RouterActivity"
+                                                AppPrefs.revanced?.first.orEmpty(),
+                                                AppPrefs.revanced?.second.orEmpty()
                                             )
                                             context.startActivity(intent)
-                                        } else {
-                                            LinkHelper.openLinkInBrowser(
-                                                context,
-                                                "https://github.com/TeamNewPipe/NewPipe/releases"
+                                        }
+
+                                        2 -> {
+                                            if (AppPrefs.isNewPipeInstalled(context)) {
+                                                val intent = Intent()
+                                                intent.data = url.toUri()
+                                                intent.action = Intent.ACTION_VIEW
+                                                intent.component = ComponentName(
+                                                    "org.schabi.newpipe",
+                                                    "org.schabi.newpipe.RouterActivity"
+                                                )
+                                                context.startActivity(intent)
+                                            } else {
+                                                LinkHelper.openLinkInBrowser(
+                                                    context,
+                                                    "https://github.com/TeamNewPipe/NewPipe/releases"
+                                                )
+                                            }
+                                        }
+
+                                        3 -> {
+                                            val intent = Intent()
+                                            intent.data = url.toUri()
+                                            intent.action = Intent.ACTION_VIEW
+                                            intent.component = ComponentName(
+                                                "com.google.android.youtube",
+                                                $$"com.google.android.apps.youtube.app.application.Shell$UrlActivity"
                                             )
+                                            context.startActivity(intent)
+                                        }
+
+                                        4 -> {
+                                            val intent = Intent(Intent.ACTION_VIEW, url.toUri())
+                                            context.startActivity(intent)
                                         }
                                     }
-
-                                    3 -> {
-                                        val intent = Intent()
-                                        intent.data = url.toUri()
-                                        intent.action = Intent.ACTION_VIEW
-                                        intent.component = ComponentName(
-                                            "com.google.android.youtube",
-                                            $$"com.google.android.apps.youtube.app.application.Shell$UrlActivity"
-                                        )
-                                        context.startActivity(intent)
-                                    }
-
-                                    4 -> {
-                                        val intent = Intent(Intent.ACTION_VIEW, url.toUri())
-                                        context.startActivity(intent)
-                                    }
                                 }
-                            }
                         } else if (openInternal >= 2) {
                             getExternalLinkPlace(
                                 Settings.get().accounts().current,

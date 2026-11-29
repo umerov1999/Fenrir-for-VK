@@ -493,8 +493,8 @@ class CommentsFragment : PlaceSupportMvpFragment<CommentsPresenter, ICommentsVie
             return
         }
         val menus = ModalBottomSheetDialogFragment.Builder()
-        menus.header(comment.fullAuthorName, R.drawable.comment, comment.maxAuthorAvaUrl)
-        menus.columns(2)
+            .header(comment.fullAuthorName, R.drawable.comment, comment.maxAuthorAvaUrl)
+            .columns(2)
         val contextView = ContextView()
         presenter?.fireCommentContextViewCreated(
             contextView,
@@ -518,14 +518,14 @@ class CommentsFragment : PlaceSupportMvpFragment<CommentsPresenter, ICommentsVie
                 true
             )
         )
-        menus.add(
-            OptionRequest(
-                CommentsOption.report_item_comment,
-                getString(R.string.report),
-                R.drawable.report,
-                true
+            .add(
+                OptionRequest(
+                    CommentsOption.report_item_comment,
+                    getString(R.string.report),
+                    R.drawable.report,
+                    true
+                )
             )
-        )
         if (contextView.pCanDelete) {
             menus.add(
                 OptionRequest(
@@ -583,69 +583,69 @@ class CommentsFragment : PlaceSupportMvpFragment<CommentsPresenter, ICommentsVie
                 false
             )
         )
-        menus.add(
-            OptionRequest(
-                CommentsOption.send_to_friend_item_comment,
-                getString(R.string.send_to_friend),
-                R.drawable.friends,
-                false
-            )
-        )
-        menus.show(
-            childFragmentManager,
-            "comments_options"
-        ) { _, option ->
-            when (option.id) {
-                CommentsOption.copy_item_comment -> {
-                    val clipboard = requireActivity()
-                        .getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager?
-                    val clip = ClipData.newPlainText("comment", comment.text)
-                    clipboard?.setPrimaryClip(clip)
-                    customToast?.setDuration(Toast.LENGTH_LONG)
-                        ?.showToast(R.string.copied_to_clipboard)
-                }
-
-                CommentsOption.reply_item_comment -> presenter?.fireReplyToCommentClick(
-                    comment
-                )
-
-                CommentsOption.report_item_comment -> presenter?.fireReport(
-                    requireActivity(),
-                    comment
-                )
-
-                CommentsOption.delete_item_comment -> presenter?.fireCommentDeleteClick(
-                    comment
-                )
-
-                CommentsOption.edit_item_comment -> presenter?.fireCommentEditClick(
-                    comment
-                )
-
-                CommentsOption.block_author_item_comment -> presenter?.fireBanClick(
-                    comment
-                )
-
-                CommentsOption.like_item_comment -> presenter?.fireCommentLikeClick(
-                    comment,
-                    true
-                )
-
-                CommentsOption.dislike_item_comment -> presenter?.fireCommentLikeClick(
-                    comment,
+            .add(
+                OptionRequest(
+                    CommentsOption.send_to_friend_item_comment,
+                    getString(R.string.send_to_friend),
+                    R.drawable.friends,
                     false
                 )
+            )
+            .show(
+                childFragmentManager,
+                "comments_options"
+            ) { _, option ->
+                when (option.id) {
+                    CommentsOption.copy_item_comment -> {
+                        val clipboard = requireActivity()
+                            .getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager?
+                        val clip = ClipData.newPlainText("comment", comment.text)
+                        clipboard?.setPrimaryClip(clip)
+                        customToast?.setDuration(Toast.LENGTH_LONG)
+                            ?.showToast(R.string.copied_to_clipboard)
+                    }
 
-                CommentsOption.who_like_item_comment -> presenter?.fireWhoLikesClick(
-                    comment
-                )
+                    CommentsOption.reply_item_comment -> presenter?.fireReplyToCommentClick(
+                        comment
+                    )
 
-                CommentsOption.send_to_friend_item_comment -> presenter?.fireReplyToChat(
-                    requireActivity(),
-                    comment
-                )
+                    CommentsOption.report_item_comment -> presenter?.fireReport(
+                        requireActivity(),
+                        comment
+                    )
+
+                    CommentsOption.delete_item_comment -> presenter?.fireCommentDeleteClick(
+                        comment
+                    )
+
+                    CommentsOption.edit_item_comment -> presenter?.fireCommentEditClick(
+                        comment
+                    )
+
+                    CommentsOption.block_author_item_comment -> presenter?.fireBanClick(
+                        comment
+                    )
+
+                    CommentsOption.like_item_comment -> presenter?.fireCommentLikeClick(
+                        comment,
+                        true
+                    )
+
+                    CommentsOption.dislike_item_comment -> presenter?.fireCommentLikeClick(
+                        comment,
+                        false
+                    )
+
+                    CommentsOption.who_like_item_comment -> presenter?.fireWhoLikesClick(
+                        comment
+                    )
+
+                    CommentsOption.send_to_friend_item_comment -> presenter?.fireReplyToChat(
+                        requireActivity(),
+                        comment
+                    )
+                }
             }
-        }
     }
 
     override fun onHashTagClicked(hashTag: String) {

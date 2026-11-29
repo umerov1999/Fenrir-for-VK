@@ -41,6 +41,7 @@ internal class BasicMsgPackDecoder(
                     ?: return CompositeDecoder.UNKNOWN_NAME
                 val index = descriptor.getElementIndex(fieldName)
                 return if (index == CompositeDecoder.UNKNOWN_NAME && configuration.ignoreUnknownKeys) {
+                    @Suppress("RETURN_VALUE_NOT_USED")
                     MsgPackNullableDynamicSerializer.deserialize(this)
                     index
                 } else {

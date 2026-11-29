@@ -50,7 +50,7 @@ internal val ESCAPE_MARKERS: ByteArray = ByteArray(128).apply {
 internal fun StringBuilder.printQuoted(value: String) {
     append(STRING)
     var lastPos = 0
-    for ((i, element) in value.withIndex()) {
+    for ([i, element] in value.withIndex()) {
         val c = element.code
         if (c < ESCAPE_STRINGS.size && ESCAPE_STRINGS[c] != null) {
             append(value, lastPos, i) // flush prev

@@ -16,29 +16,29 @@ class FeedBannedFragment : AbsOwnersListFragment<FeedBannedPresenter, ISimpleOwn
     )
 
     override fun onLongClick(owner: Owner): Boolean {
-        val menus = ModalBottomSheetDialogFragment.Builder()
-        menus.add(
-            OptionRequest(
-                1,
-                getString(R.string.delete),
-                R.drawable.ic_outline_delete,
-                true
+        ModalBottomSheetDialogFragment.Builder()
+            .add(
+                OptionRequest(
+                    1,
+                    getString(R.string.delete),
+                    R.drawable.ic_outline_delete,
+                    true
+                )
             )
-        )
-        menus.header(
-            owner.fullName,
-            R.drawable.person,
-            owner.get100photoOrSmaller()
-        )
-        menus.columns(1)
-        menus.show(
-            childFragmentManager,
-            "ban_options"
-        ) { _, option ->
-            if (option.id == 1) {
-                presenter?.fireRemove(owner)
+            .header(
+                owner.fullName,
+                R.drawable.person,
+                owner.get100photoOrSmaller()
+            )
+            .columns(1)
+            .show(
+                childFragmentManager,
+                "ban_options"
+            ) { _, option ->
+                if (option.id == 1) {
+                    presenter?.fireRemove(owner)
+                }
             }
-        }
         return true
     }
 

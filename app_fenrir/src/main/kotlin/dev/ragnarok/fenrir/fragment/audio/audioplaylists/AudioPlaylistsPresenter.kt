@@ -116,7 +116,7 @@ class AudioPlaylistsPresenter(accountId: Long, val owner_id: Long, savedInstance
                     val code = StringBuilder()
                     val code_addon = StringBuilder("return [")
                     var code_first = true
-                    for ((tick, i) in ids.withIndex()) {
+                    for ([tick, i] in ids.withIndex()) {
                         code.append("var playlist_").append(tick)
                             .append(" = API.audio.getPlaylistById({\"v\":\"" + Constants.API_VERSION + "\", \"owner_id\":")
                             .append(owner_id).append(", \"playlist_id\": ").append(i).append("});")

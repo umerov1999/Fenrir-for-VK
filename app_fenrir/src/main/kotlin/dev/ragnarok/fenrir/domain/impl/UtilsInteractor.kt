@@ -41,7 +41,7 @@ class UtilsInteractor(
             .flatMapConcat {
                 val uids: MutableSet<Long> = HashSet()
                 val listsIds: MutableSet<Long> = HashSet()
-                for ((_, privacy) in orig) {
+                for ([_, privacy] in orig) {
                     if (privacy.entries.isNullOrEmpty()) {
                         continue
                     }

@@ -237,22 +237,22 @@ class AudiosLocalFragment : BaseMvpFragment<AudiosLocalPresenter, IAudiosLocalVi
 
     override fun onOpenMenu(accountId: Long, position: Int, audio: Audio) {
         val menus = ModalBottomSheetDialogFragment.Builder()
-        menus.add(
-            OptionRequest(
-                AudioLocalOption.upload_item_audio,
-                getString(R.string.upload),
-                R.drawable.web,
-                true
+            .add(
+                OptionRequest(
+                    AudioLocalOption.upload_item_audio,
+                    getString(R.string.upload),
+                    R.drawable.web,
+                    true
+                )
             )
-        )
-        menus.add(
-            OptionRequest(
-                AudioLocalOption.play_item_audio,
-                getString(R.string.play),
-                R.drawable.play,
-                true
+            .add(
+                OptionRequest(
+                    AudioLocalOption.play_item_audio,
+                    getString(R.string.play),
+                    R.drawable.play,
+                    true
+                )
             )
-        )
         if (Settings.get().main().localServer.enabled) {
             menus.add(
                 OptionRequest(
@@ -281,118 +281,118 @@ class AudiosLocalFragment : BaseMvpFragment<AudiosLocalPresenter, IAudiosLocalVi
                 false
             )
         )
-        menus.add(
-            OptionRequest(
-                AudioLocalOption.delete_item_audio,
-                getString(R.string.delete),
-                R.drawable.ic_outline_delete,
-                true
-            )
-        )
-        menus.add(
-            OptionRequest(
-                AudioLocalOption.share_button,
-                getString(R.string.share),
-                R.drawable.ic_outline_share,
-                true
-            )
-        )
-        menus.add(
-            OptionRequest(
-                AudioLocalOption.strip_metadata_item_audio,
-                getString(R.string.strip_metadata),
-                R.drawable.ic_outline_delete,
-                true
-            )
-        )
-        menus.add(
-            OptionRequest(
-                AudioLocalOption.update_time_item_audio,
-                getString(R.string.update_time),
-                R.drawable.ic_recent,
-                false
-            )
-        )
-        menus.header(
-            Utils.firstNonEmptyString(audio.artist, " ") + " - " + audio.title,
-            R.drawable.song,
-            audio.thumb_image_little
-        )
-        menus.columns(2)
-        menus.show(
-            childFragmentManager,
-            "audio_options"
-        ) { _, option ->
-            when (option.id) {
-                AudioLocalOption.upload_item_audio -> {
-                    presenter?.fireFileForUploadSelected(
-                        audio.url
-                    )
-                }
-
-                AudioLocalOption.play_via_local_server -> {
-                    presenter?.fireFileForRemotePlaySelected(
-                        audio.url
-                    )
-                }
-
-                AudioLocalOption.play_item_audio -> {
-                    presenter?.firePlayAudio(requireActivity(), position)
-                }
-
-                AudioLocalOption.play_item_after_current_audio -> playAfterCurrent(
-                    audio
+            .add(
+                OptionRequest(
+                    AudioLocalOption.delete_item_audio,
+                    getString(R.string.delete),
+                    R.drawable.ic_outline_delete,
+                    true
                 )
-
-                AudioLocalOption.bitrate_item_audio -> presenter?.fireGetLocalBitrate(
-                    requireActivity(),
-                    audio.url
+            )
+            .add(
+                OptionRequest(
+                    AudioLocalOption.share_button,
+                    getString(R.string.share),
+                    R.drawable.ic_outline_share,
+                    true
                 )
-
-                AudioLocalOption.share_button -> {
-                    val intentSend = Intent(Intent.ACTION_SEND)
-                    intentSend.type = "audio/*"
-                    intentSend.putExtra(
-                        Intent.EXTRA_STREAM, audio.url?.toUri()
-                    )
-                    intentSend.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    startActivity(
-                        Intent.createChooser(
-                            intentSend,
-                            getString(R.string.share_using)
+            )
+            .add(
+                OptionRequest(
+                    AudioLocalOption.strip_metadata_item_audio,
+                    getString(R.string.strip_metadata),
+                    R.drawable.ic_outline_delete,
+                    true
+                )
+            )
+            .add(
+                OptionRequest(
+                    AudioLocalOption.update_time_item_audio,
+                    getString(R.string.update_time),
+                    R.drawable.ic_recent,
+                    false
+                )
+            )
+            .header(
+                Utils.firstNonEmptyString(audio.artist, " ") + " - " + audio.title,
+                R.drawable.song,
+                audio.thumb_image_little
+            )
+            .columns(2)
+            .show(
+                childFragmentManager,
+                "audio_options"
+            ) { _, option ->
+                when (option.id) {
+                    AudioLocalOption.upload_item_audio -> {
+                        presenter?.fireFileForUploadSelected(
+                            audio.url
                         )
-                    )
-                }
-
-                AudioLocalOption.strip_metadata_item_audio -> {
-                    presenter?.fireStripMetadata(requireActivity(), audio.url)
-                }
-
-                AudioLocalOption.delete_item_audio -> try {
-                    audio.url?.toUri()?.let { ur ->
-                        if (requireActivity().contentResolver
-                                .delete(ur, null, null) == 1
-                        ) {
-                            CustomSnackbars.createCustomSnackbars(view)
-                                ?.setDurationSnack(Snackbar.LENGTH_LONG)
-                                ?.coloredSnack(R.string.success, "#48BE2D".toColor(), false)
-                                ?.show()
-                            presenter?.fireDelete(
-                                position
-                            )
-                        }
                     }
-                } catch (e: Exception) {
-                    customToast?.showToastThrowable(e)
-                }
 
-                AudioLocalOption.update_time_item_audio -> {
-                    presenter?.fireUpdateAudioTime(requireActivity(), audio, position)
-                }
+                    AudioLocalOption.play_via_local_server -> {
+                        presenter?.fireFileForRemotePlaySelected(
+                            audio.url
+                        )
+                    }
 
-                else -> {}
+                    AudioLocalOption.play_item_audio -> {
+                        presenter?.firePlayAudio(requireActivity(), position)
+                    }
+
+                    AudioLocalOption.play_item_after_current_audio -> playAfterCurrent(
+                        audio
+                    )
+
+                    AudioLocalOption.bitrate_item_audio -> presenter?.fireGetLocalBitrate(
+                        requireActivity(),
+                        audio.url
+                    )
+
+                    AudioLocalOption.share_button -> {
+                        val intentSend = Intent(Intent.ACTION_SEND)
+                        intentSend.type = "audio/*"
+                        intentSend.putExtra(
+                            Intent.EXTRA_STREAM, audio.url?.toUri()
+                        )
+                        intentSend.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        startActivity(
+                            Intent.createChooser(
+                                intentSend,
+                                getString(R.string.share_using)
+                            )
+                        )
+                    }
+
+                    AudioLocalOption.strip_metadata_item_audio -> {
+                        presenter?.fireStripMetadata(requireActivity(), audio.url)
+                    }
+
+                    AudioLocalOption.delete_item_audio -> try {
+                        audio.url?.toUri()?.let { ur ->
+                            if (requireActivity().contentResolver
+                                    .delete(ur, null, null) == 1
+                            ) {
+                                CustomSnackbars.createCustomSnackbars(view)
+                                    ?.setDurationSnack(Snackbar.LENGTH_LONG)
+                                    ?.coloredSnack(R.string.success, "#48BE2D".toColor(), false)
+                                    ?.show()
+                                presenter?.fireDelete(
+                                    position
+                                )
+                            }
+                        }
+                    } catch (e: Exception) {
+                        customToast?.showToastThrowable(e)
+                    }
+
+                    AudioLocalOption.update_time_item_audio -> {
+                        presenter?.fireUpdateAudioTime(requireActivity(), audio, position)
+                    }
+
+                    else -> {}
+                }
             }
-        }
     }
 
     override fun onShowBitrate(bitrate: Int, size: Long) {

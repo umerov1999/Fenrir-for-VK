@@ -322,77 +322,77 @@ class DialogsFragment : BaseMvpFragment<DialogsPresenter, IDialogsView>(), IDial
             R.drawable.email,
             dialog.imageUrl
         )
-        menus.columns(1)
-        menus.show(
-            childFragmentManager,
-            "dialog_options"
-        ) { _, option ->
-            when (option.id) {
-                1 -> CustomSnackbars.createCustomSnackbars(view)
-                    ?.setDurationSnack(BaseTransientBottomBar.LENGTH_LONG)
-                    ?.themedSnack(R.string.delete_chat_do)
-                    ?.setAction(
-                        R.string.button_yes
-                    ) {
-                        presenter?.fireRemoveDialogClick(
+            .columns(1)
+            .show(
+                childFragmentManager,
+                "dialog_options"
+            ) { _, option ->
+                when (option.id) {
+                    1 -> CustomSnackbars.createCustomSnackbars(view)
+                        ?.setDurationSnack(BaseTransientBottomBar.LENGTH_LONG)
+                        ?.themedSnack(R.string.delete_chat_do)
+                        ?.setAction(
+                            R.string.button_yes
+                        ) {
+                            presenter?.fireRemoveDialogClick(
+                                dialog
+                            )
+                        }
+                        ?.show()
+
+                    2 -> if (contextView.pIsPinned) {
+                        presenter?.fireUnPin(
+                            dialog
+                        )
+                    } else {
+                        presenter?.firePin(
                             dialog
                         )
                     }
-                    ?.show()
 
-                2 -> if (contextView.pIsPinned) {
-                    presenter?.fireUnPin(
+                    3 -> presenter?.fireCreateShortcutClick(
                         dialog
                     )
-                } else {
-                    presenter?.firePin(
-                        dialog
-                    )
-                }
 
-                3 -> presenter?.fireCreateShortcutClick(
-                    dialog
-                )
-
-                4 -> {
-                    val accountId = Settings.get().accounts().current
-                    Settings.get()
-                        .notifications()
-                        .setSilentPeer(
-                            accountId, dialog.peerId, !Settings.get()
-                                .notifications()
-                                .isSilentPeer(accountId, dialog.peerId)
-                        )
-                    mAdapter?.notifyDataSetChanged()
-                }
-
-                5 -> presenter?.fireAddToLauncherShortcuts(
-                    dialog
-                )
-
-                6 -> if (!Settings.get().security().isUsePinForSecurity) {
-                    customToast?.showToastError(R.string.required_pin_secure_for_action)
-                    securitySettingsPlace.tryOpenWith(requireActivity())
-                } else {
-                    Settings.get().security().addHiddenDialog(dialog.getOwnerObjectId())
-                    reconfigureOptionsHide(Settings.get().security().showHiddenDialogs)
-                    notifyDataSetChanged()
-                    if (needHelp(HelperSimple.HIDDEN_DIALOGS, 3)) {
-                        showSnackbar(R.string.hidden_dialogs_helper, true)
+                    4 -> {
+                        val accountId = Settings.get().accounts().current
+                        Settings.get()
+                            .notifications()
+                            .setSilentPeer(
+                                accountId, dialog.peerId, !Settings.get()
+                                    .notifications()
+                                    .isSilentPeer(accountId, dialog.peerId)
+                            )
+                        mAdapter?.notifyDataSetChanged()
                     }
-                }
 
-                7 -> {
-                    Settings.get().security().removeHiddenDialog(dialog.getOwnerObjectId())
-                    reconfigureOptionsHide(Settings.get().security().showHiddenDialogs)
-                    notifyDataSetChanged()
-                }
+                    5 -> presenter?.fireAddToLauncherShortcuts(
+                        dialog
+                    )
 
-                8 -> presenter?.fireRead(
-                    dialog
-                )
+                    6 -> if (!Settings.get().security().isUsePinForSecurity) {
+                        customToast?.showToastError(R.string.required_pin_secure_for_action)
+                        securitySettingsPlace.tryOpenWith(requireActivity())
+                    } else {
+                        Settings.get().security().addHiddenDialog(dialog.getOwnerObjectId())
+                        reconfigureOptionsHide(Settings.get().security().showHiddenDialogs)
+                        notifyDataSetChanged()
+                        if (needHelp(HelperSimple.HIDDEN_DIALOGS, 3)) {
+                            showSnackbar(R.string.hidden_dialogs_helper, true)
+                        }
+                    }
+
+                    7 -> {
+                        Settings.get().security().removeHiddenDialog(dialog.getOwnerObjectId())
+                        reconfigureOptionsHide(Settings.get().security().showHiddenDialogs)
+                        notifyDataSetChanged()
+                    }
+
+                    8 -> presenter?.fireRead(
+                        dialog
+                    )
+                }
             }
-        }
         return true
     }
 

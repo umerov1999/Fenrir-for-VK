@@ -295,14 +295,14 @@ class AudiosByArtistFragment : BaseMvpFragment<AudiosByArtistPresenter, IAudiosB
 
     override fun onOpenMenu(accountId: Long, position: Int, audio: Audio) {
         val menus = ModalBottomSheetDialogFragment.Builder()
-        menus.add(
-            OptionRequest(
-                AudioOption.play_item_audio,
-                getString(R.string.play),
-                R.drawable.play,
-                true
+            .add(
+                OptionRequest(
+                    AudioOption.play_item_audio,
+                    getString(R.string.play),
+                    R.drawable.play,
+                    true
+                )
             )
-        )
         if (canPlayAfterCurrent()) {
             menus.add(
                 OptionRequest(
@@ -322,14 +322,14 @@ class AudiosByArtistFragment : BaseMvpFragment<AudiosByArtistPresenter, IAudiosB
                     true
                 )
             )
-            menus.add(
-                OptionRequest(
-                    AudioOption.add_and_download_button,
-                    getString(R.string.add_and_download_button),
-                    R.drawable.add_download,
-                    false
+                .add(
+                    OptionRequest(
+                        AudioOption.add_and_download_button,
+                        getString(R.string.add_and_download_button),
+                        R.drawable.add_download,
+                        false
+                    )
                 )
-            )
         } else {
             menus.add(
                 OptionRequest(
@@ -339,14 +339,14 @@ class AudiosByArtistFragment : BaseMvpFragment<AudiosByArtistPresenter, IAudiosB
                     true
                 )
             )
-            menus.add(
-                OptionRequest(
-                    AudioOption.edit_track,
-                    getString(R.string.edit),
-                    R.drawable.about_writed,
-                    true
+                .add(
+                    OptionRequest(
+                        AudioOption.edit_track,
+                        getString(R.string.edit),
+                        R.drawable.about_writed,
+                        true
+                    )
                 )
-            )
         }
         menus.add(
             OptionRequest(
@@ -356,14 +356,14 @@ class AudiosByArtistFragment : BaseMvpFragment<AudiosByArtistPresenter, IAudiosB
                 true
             )
         )
-        menus.add(
-            OptionRequest(
-                AudioOption.save_item_audio,
-                getString(R.string.save),
-                R.drawable.save,
-                true
+            .add(
+                OptionRequest(
+                    AudioOption.save_item_audio,
+                    getString(R.string.save),
+                    R.drawable.save,
+                    true
+                )
             )
-        )
         if (audio.albumId != 0) menus.add(
             OptionRequest(
                 AudioOption.open_album,
@@ -388,7 +388,7 @@ class AudiosByArtistFragment : BaseMvpFragment<AudiosByArtistPresenter, IAudiosB
                 false
             )
         )
-        if (audio.lyricsId != 0) menus.add(
+        menus.add(
             OptionRequest(
                 AudioOption.get_lyrics_menu,
                 getString(R.string.get_lyrics_menu),
@@ -396,152 +396,152 @@ class AudiosByArtistFragment : BaseMvpFragment<AudiosByArtistPresenter, IAudiosB
                 false
             )
         )
-        menus.add(
-            OptionRequest(
-                AudioOption.bitrate_item_audio,
-                getString(R.string.get_bitrate),
-                R.drawable.high_quality,
-                false
-            )
-        )
-        menus.add(
-            OptionRequest(
-                AudioOption.search_by_artist,
-                getString(R.string.search_by_artist),
-                R.drawable.magnify,
-                true
-            )
-        )
-        menus.add(
-            OptionRequest(
-                AudioOption.copy_url,
-                getString(R.string.copy_url),
-                R.drawable.content_copy,
-                false
-            )
-        )
-        menus.header(
-            Utils.firstNonEmptyString(audio.artist, " ") + " - " + audio.title,
-            R.drawable.song,
-            audio.thumb_image_little
-        )
-        menus.columns(2)
-        menus.show(
-            childFragmentManager,
-            "audio_options"
-        ) { _, option ->
-            when (option.id) {
-                AudioOption.play_item_audio -> {
-                    presenter?.firePlayAudio(
-                        requireActivity(),
-                        position
-                    )
-                }
-
-                AudioOption.play_item_after_current_audio -> playAfterCurrent(
-                    audio
+            .add(
+                OptionRequest(
+                    AudioOption.bitrate_item_audio,
+                    getString(R.string.get_bitrate),
+                    R.drawable.high_quality,
+                    false
                 )
-
-                AudioOption.edit_track -> {
-                    val root = View.inflate(requireActivity(), R.layout.entry_audio_info, null)
-                    root.findViewById<TextInputEditText>(R.id.edit_artist).setText(audio.artist)
-                    root.findViewById<TextInputEditText>(R.id.edit_title).setText(audio.title)
-                    MaterialAlertDialogBuilder(requireActivity())
-                        .setTitle(R.string.enter_audio_info)
-                        .setCancelable(true)
-                        .setView(root)
-                        .setPositiveButton(R.string.button_ok) { _, _ ->
-                            presenter?.fireEditTrack(
-                                position,
-                                root.findViewById<TextInputEditText>(R.id.edit_artist).text?.trim()
-                                    .toString(),
-                                root.findViewById<TextInputEditText>(R.id.edit_title).text?.trim()
-                                    .toString(),
-                                audio
-                            )
-                        }
-                        .setNegativeButton(R.string.button_cancel, null)
-                        .show()
-                }
-
-                AudioOption.share_button -> startForSendAttachments(
-                    requireActivity(),
-                    accountId,
-                    audio
+            )
+            .add(
+                OptionRequest(
+                    AudioOption.search_by_artist,
+                    getString(R.string.search_by_artist),
+                    R.drawable.magnify,
+                    true
                 )
-
-                AudioOption.search_by_artist -> getSingleTabSearchPlace(
-                    accountId,
-                    SearchContentType.AUDIOS,
-                    AudioSearchCriteria(
-                        audio.artist, by_artist = true, in_main_page = false
-                    )
-                ).tryOpenWith(requireActivity())
-
-                AudioOption.get_lyrics_menu -> presenter?.fireGetLyrics(audio)
-                AudioOption.get_recommendation_by_audio -> SearchByAudioPlace(
-                    accountId, audio.ownerId, audio.id
-                ).tryOpenWith(requireActivity())
-
-                AudioOption.open_album -> getAudiosInAlbumPlace(
-                    accountId,
-                    audio.album_owner_id,
-                    audio.albumId,
-                    audio.album_access_key
-                ).tryOpenWith(requireActivity())
-
-                AudioOption.copy_url -> {
-                    val clipboard =
-                        requireActivity().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager?
-                    val clip = ClipData.newPlainText("response", audio.url)
-                    clipboard?.setPrimaryClip(clip)
-                    customToast?.showToast(R.string.copied)
-                }
-
-                AudioOption.add_item_audio -> {
-                    val myAudio = audio.ownerId == accountId
-                    if (myAudio) {
-                        presenter?.fireDelete(position, audio)
-                    } else {
-                        presenter?.fireAddTrack(audio)
+            )
+            .add(
+                OptionRequest(
+                    AudioOption.copy_url,
+                    getString(R.string.copy_url),
+                    R.drawable.content_copy,
+                    false
+                )
+            )
+            .header(
+                Utils.firstNonEmptyString(audio.artist, " ") + " - " + audio.title,
+                R.drawable.song,
+                audio.thumb_image_little
+            )
+            .columns(2)
+            .show(
+                childFragmentManager,
+                "audio_options"
+            ) { _, option ->
+                when (option.id) {
+                    AudioOption.play_item_audio -> {
+                        presenter?.firePlayAudio(
+                            requireActivity(),
+                            position
+                        )
                     }
-                }
 
-                AudioOption.add_and_download_button -> {
-                    if (audio.ownerId != accountId) {
-                        presenter?.fireAddTrack(audio)
-                    }
-                    presenter?.firePrepareDownload(position, audio)
-                }
-
-                AudioOption.save_item_audio -> {
-                    presenter?.firePrepareDownload(position, audio)
-                }
-
-                AudioOption.bitrate_item_audio -> presenter?.fireGetBitrate(audio)
-
-                AudioOption.goto_artist -> {
-                    val artists = Utils.getArrayFromHash(
-                        audio.main_artists
+                    AudioOption.play_item_after_current_audio -> playAfterCurrent(
+                        audio
                     )
-                    if (audio.main_artists?.keys?.size.orZero() > 1) {
+
+                    AudioOption.edit_track -> {
+                        val root = View.inflate(requireActivity(), R.layout.entry_audio_info, null)
+                        root.findViewById<TextInputEditText>(R.id.edit_artist).setText(audio.artist)
+                        root.findViewById<TextInputEditText>(R.id.edit_title).setText(audio.title)
                         MaterialAlertDialogBuilder(requireActivity())
-                            .setItems(artists[1]) { _, which ->
-                                getArtistPlace(
-                                    accountId,
-                                    artists[0][which]
-                                ).tryOpenWith(requireActivity())
+                            .setTitle(R.string.enter_audio_info)
+                            .setCancelable(true)
+                            .setView(root)
+                            .setPositiveButton(R.string.button_ok) { _, _ ->
+                                presenter?.fireEditTrack(
+                                    position,
+                                    root.findViewById<TextInputEditText>(R.id.edit_artist).text?.trim()
+                                        .toString(),
+                                    root.findViewById<TextInputEditText>(R.id.edit_title).text?.trim()
+                                        .toString(),
+                                    audio
+                                )
                             }
+                            .setNegativeButton(R.string.button_cancel, null)
                             .show()
-                    } else {
-                        getArtistPlace(
-                            accountId,
-                            artists[0][0]
-                        ).tryOpenWith(requireActivity())
+                    }
+
+                    AudioOption.share_button -> startForSendAttachments(
+                        requireActivity(),
+                        accountId,
+                        audio
+                    )
+
+                    AudioOption.search_by_artist -> getSingleTabSearchPlace(
+                        accountId,
+                        SearchContentType.AUDIOS,
+                        AudioSearchCriteria(
+                            audio.artist, by_artist = true, in_main_page = false
+                        )
+                    ).tryOpenWith(requireActivity())
+
+                    AudioOption.get_lyrics_menu -> presenter?.fireGetLyrics(audio)
+                    AudioOption.get_recommendation_by_audio -> SearchByAudioPlace(
+                        accountId, audio.ownerId, audio.id
+                    ).tryOpenWith(requireActivity())
+
+                    AudioOption.open_album -> getAudiosInAlbumPlace(
+                        accountId,
+                        audio.album_owner_id,
+                        audio.albumId,
+                        audio.album_access_key
+                    ).tryOpenWith(requireActivity())
+
+                    AudioOption.copy_url -> {
+                        val clipboard =
+                            requireActivity().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager?
+                        val clip = ClipData.newPlainText("response", audio.url)
+                        clipboard?.setPrimaryClip(clip)
+                        customToast?.showToast(R.string.copied)
+                    }
+
+                    AudioOption.add_item_audio -> {
+                        val myAudio = audio.ownerId == accountId
+                        if (myAudio) {
+                            presenter?.fireDelete(position, audio)
+                        } else {
+                            presenter?.fireAddTrack(audio)
+                        }
+                    }
+
+                    AudioOption.add_and_download_button -> {
+                        if (audio.ownerId != accountId) {
+                            presenter?.fireAddTrack(audio)
+                        }
+                        presenter?.firePrepareDownload(position, audio)
+                    }
+
+                    AudioOption.save_item_audio -> {
+                        presenter?.firePrepareDownload(position, audio)
+                    }
+
+                    AudioOption.bitrate_item_audio -> presenter?.fireGetBitrate(audio)
+
+                    AudioOption.goto_artist -> {
+                        val artists = Utils.getArrayFromHash(
+                            audio.main_artists
+                        )
+                        if (audio.main_artists?.keys?.size.orZero() > 1) {
+                            MaterialAlertDialogBuilder(requireActivity())
+                                .setItems(artists[1]) { _, which ->
+                                    getArtistPlace(
+                                        accountId,
+                                        artists[0][which]
+                                    ).tryOpenWith(requireActivity())
+                                }
+                                .show()
+                        } else {
+                            getArtistPlace(
+                                accountId,
+                                artists[0][0]
+                            ).tryOpenWith(requireActivity())
+                        }
                     }
                 }
             }
-        }
     }
 
     override fun onAudioLyricsReceived(lyricText: String, audio: Audio) {

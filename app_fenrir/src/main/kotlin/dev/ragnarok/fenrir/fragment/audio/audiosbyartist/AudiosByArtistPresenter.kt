@@ -147,7 +147,7 @@ class AudiosByArtistPresenter(
 
     fun getAudioPos(audio: Audio?): Int {
         if (audios.isNotEmpty() && audio != null) {
-            for ((pos, i) in audios.withIndex()) {
+            for ([pos, i] in audios.withIndex()) {
                 if (i.id == audio.id && i.ownerId == audio.ownerId) {
                     i.isAnimationNow = true
                     view?.notifyItemChanged(

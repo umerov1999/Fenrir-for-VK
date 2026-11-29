@@ -101,15 +101,6 @@
             android:gravity="end">
 
             <androidx.appcompat.widget.AppCompatImageView
-                android:id="@+id/lyric"
-                android:layout_width="21dp"
-                android:layout_height="21dp"
-                android:contentDescription="@null"
-                android:padding="4dp"
-                android:src="@drawable/lyric"
-                app:tint="?colorSecondary" />
-
-            <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/quality"
                 android:layout_width="21dp"
                 android:layout_height="21dp"

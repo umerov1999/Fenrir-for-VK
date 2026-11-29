@@ -282,22 +282,22 @@ class AudiosLocalServerFragment :
 
     override fun onOpenMenu(position: Int, audio: Audio) {
         val menus = ModalBottomSheetDialogFragment.Builder()
-        menus.add(
-            OptionRequest(
-                AudioLocalServerOption.save_item_audio,
-                getString(R.string.download),
-                R.drawable.save,
-                true
+            .add(
+                OptionRequest(
+                    AudioLocalServerOption.save_item_audio,
+                    getString(R.string.download),
+                    R.drawable.save,
+                    true
+                )
             )
-        )
-        menus.add(
-            OptionRequest(
-                AudioLocalServerOption.play_item_audio,
-                getString(R.string.play),
-                R.drawable.play,
-                true
+            .add(
+                OptionRequest(
+                    AudioLocalServerOption.play_item_audio,
+                    getString(R.string.play),
+                    R.drawable.play,
+                    true
+                )
             )
-        )
         if (canPlayAfterCurrent()) {
             menus.add(
                 OptionRequest(
@@ -316,81 +316,81 @@ class AudiosLocalServerFragment :
                 false
             )
         )
-        menus.add(
-            OptionRequest(
-                AudioLocalServerOption.delete_item_audio,
-                getString(R.string.delete),
-                R.drawable.ic_outline_delete,
-                true
-            )
-        )
-        menus.add(
-            OptionRequest(
-                AudioLocalServerOption.update_time_item_audio,
-                getString(R.string.update_time),
-                R.drawable.ic_recent,
-                false
-            )
-        )
-        menus.add(
-            OptionRequest(
-                AudioLocalServerOption.edit_item_audio,
-                getString(R.string.edit),
-                R.drawable.about_writed,
-                true
-            )
-        )
-        menus.header(
-            Utils.firstNonEmptyString(audio.artist, " ") + " - " + audio.title,
-            R.drawable.song,
-            audio.thumb_image
-        )
-        menus.columns(2)
-        menus.show(
-            childFragmentManager,
-            "audio_options"
-        ) { _, option ->
-            when (option.id) {
-                AudioLocalServerOption.save_item_audio -> {
-                    presenter?.firePrepareDownload(position, audio)
-                }
-
-                AudioLocalServerOption.play_item_audio -> {
-                    presenter?.firePlayAudio(
-                        requireActivity(),
-                        position
-                    )
-                }
-
-                AudioLocalServerOption.play_item_after_current_audio -> playAfterCurrent(
-                    audio
+            .add(
+                OptionRequest(
+                    AudioLocalServerOption.delete_item_audio,
+                    getString(R.string.delete),
+                    R.drawable.ic_outline_delete,
+                    true
                 )
-
-                AudioLocalServerOption.bitrate_item_audio -> presenter?.fireGetBitrate(audio)
-
-                AudioLocalServerOption.update_time_item_audio -> {
-                    presenter?.fireUpdateTime(audio)
-                }
-
-                AudioLocalServerOption.edit_item_audio -> {
-                    presenter?.firePrepareEditFileName(audio)
-                }
-
-                AudioLocalServerOption.delete_item_audio -> MaterialAlertDialogBuilder(
-                    requireActivity()
+            )
+            .add(
+                OptionRequest(
+                    AudioLocalServerOption.update_time_item_audio,
+                    getString(R.string.update_time),
+                    R.drawable.ic_recent,
+                    false
                 )
-                    .setMessage(R.string.do_delete)
-                    .setTitle(R.string.confirmation)
-                    .setCancelable(true)
-                    .setPositiveButton(R.string.button_yes) { _, _ ->
-                        presenter?.fireDeleteAudio(position, audio)
+            )
+            .add(
+                OptionRequest(
+                    AudioLocalServerOption.edit_item_audio,
+                    getString(R.string.edit),
+                    R.drawable.about_writed,
+                    true
+                )
+            )
+            .header(
+                Utils.firstNonEmptyString(audio.artist, " ") + " - " + audio.title,
+                R.drawable.song,
+                audio.thumb_image
+            )
+            .columns(2)
+            .show(
+                childFragmentManager,
+                "audio_options"
+            ) { _, option ->
+                when (option.id) {
+                    AudioLocalServerOption.save_item_audio -> {
+                        presenter?.firePrepareDownload(position, audio)
                     }
-                    .setNegativeButton(R.string.button_cancel, null)
-                    .show()
 
-                else -> {}
+                    AudioLocalServerOption.play_item_audio -> {
+                        presenter?.firePlayAudio(
+                            requireActivity(),
+                            position
+                        )
+                    }
+
+                    AudioLocalServerOption.play_item_after_current_audio -> playAfterCurrent(
+                        audio
+                    )
+
+                    AudioLocalServerOption.bitrate_item_audio -> presenter?.fireGetBitrate(audio)
+
+                    AudioLocalServerOption.update_time_item_audio -> {
+                        presenter?.fireUpdateTime(audio)
+                    }
+
+                    AudioLocalServerOption.edit_item_audio -> {
+                        presenter?.firePrepareEditFileName(audio)
+                    }
+
+                    AudioLocalServerOption.delete_item_audio -> MaterialAlertDialogBuilder(
+                        requireActivity()
+                    )
+                        .setMessage(R.string.do_delete)
+                        .setTitle(R.string.confirmation)
+                        .setCancelable(true)
+                        .setPositiveButton(R.string.button_yes) { _, _ ->
+                            presenter?.fireDeleteAudio(position, audio)
+                        }
+                        .setNegativeButton(R.string.button_cancel, null)
+                        .show()
+
+                    else -> {}
+                }
             }
-        }
     }
 
     companion object {

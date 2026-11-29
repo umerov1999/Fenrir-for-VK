@@ -797,7 +797,6 @@ object Entity2Model {
             .setUrl(dbo.url)
             .setId(dbo.id)
             .setOwnerId(dbo.ownerId)
-            .setLyricsId(dbo.lyricsId)
             .setDate(dbo.date)
             .setTitle(dbo.title)
             .setGenre(dbo.genre)

@@ -17,6 +17,6 @@ interface ILocalMediaStorage : IStorage {
     val videos: Flow<List<LocalVideo>>
     fun getAudios(accountId: Long): Flow<List<Audio>>
     fun getAudios(accountId: Long, albumId: Long): Flow<List<Audio>>
-    fun getOldThumbnail(@Content_Local type: Int, content_Id: Long): Bitmap?
+    fun getOldThumbnail(@Content_Local type: Int, contentId: Long): Bitmap?
     fun getThumbnail(uri: Uri?, x: Int, y: Int): Bitmap?
 }

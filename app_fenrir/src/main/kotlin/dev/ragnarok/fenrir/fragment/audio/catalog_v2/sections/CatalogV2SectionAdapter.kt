@@ -265,7 +265,7 @@ class CatalogV2SectionAdapter(
         }
 
         private fun findScrollable(items: ArrayList<AbsModel>): Int {
-            for ((i, element) in items.withIndex()) {
+            for ([i, element] in items.withIndex()) {
                 if (element.getModelType() == AbsModelType.MODEL_AUDIO) {
                     val audio = element as Audio
                     if (audio.isAnimationNow) {
@@ -771,9 +771,11 @@ class CatalogV2SectionAdapter(
     }
 
     internal fun updateAudioStatus(holder: AudioHolder, audio: Audio) {
-        if (audio != currAudio && (holder.visual.drawable is Animatable || holder.visual.drawable == null)) {
-            holder.visual.setImageResource(audio.songIcon)
-            holder.playCover.clearColorFilter()
+        if (audio != currAudio) {
+            if (holder.visual.drawable is Animatable || holder.visual.drawable == null) {
+                holder.visual.setImageResource(audio.songIcon)
+                holder.playCover.clearColorFilter()
+            }
             return
         }
         when (MusicPlaybackController.playerStatus()) {
@@ -833,14 +835,14 @@ class CatalogV2SectionAdapter(
 
     internal fun doMenu(holder: AudioHolder, position: Int, view: View, audio: Audio) {
         val menus = ModalBottomSheetDialogFragment.Builder()
-        menus.add(
-            OptionRequest(
-                AudioOption.play_item_audio,
-                holder.play.context.getString(R.string.play),
-                R.drawable.play,
-                true
+            .add(
+                OptionRequest(
+                    AudioOption.play_item_audio,
+                    holder.play.context.getString(R.string.play),
+                    R.drawable.play,
+                    true
+                )
             )
-        )
         if (MusicPlaybackController.canPlayAfterCurrent()) {
             menus.add(
                 OptionRequest(
@@ -860,14 +862,14 @@ class CatalogV2SectionAdapter(
                     true
                 )
             )
-            menus.add(
-                OptionRequest(
-                    AudioOption.add_and_download_button,
-                    holder.play.context.getString(R.string.add_and_download_button),
-                    R.drawable.add_download,
-                    false
+                .add(
+                    OptionRequest(
+                        AudioOption.add_and_download_button,
+                        holder.play.context.getString(R.string.add_and_download_button),
+                        R.drawable.add_download,
+                        false
+                    )
                 )
-            )
         } else {
             menus.add(
                 OptionRequest(
@@ -877,14 +879,14 @@ class CatalogV2SectionAdapter(
                     true
                 )
             )
-            menus.add(
-                OptionRequest(
-                    AudioOption.edit_track,
-                    holder.play.context.getString(R.string.edit),
-                    R.drawable.about_writed,
-                    true
+                .add(
+                    OptionRequest(
+                        AudioOption.edit_track,
+                        holder.play.context.getString(R.string.edit),
+                        R.drawable.about_writed,
+                        true
+                    )
                 )
-            )
         }
         menus.add(
             OptionRequest(
@@ -894,14 +896,14 @@ class CatalogV2SectionAdapter(
                 true
             )
         )
-        menus.add(
-            OptionRequest(
-                AudioOption.save_item_audio,
-                holder.play.context.getString(R.string.save),
-                R.drawable.save,
-                true
+            .add(
+                OptionRequest(
+                    AudioOption.save_item_audio,
+                    holder.play.context.getString(R.string.save),
+                    R.drawable.save,
+                    true
+                )
             )
-        )
         if (audio.albumId != 0) menus.add(
             OptionRequest(
                 AudioOption.open_album,
@@ -926,7 +928,7 @@ class CatalogV2SectionAdapter(
                 false
             )
         )
-        if (audio.lyricsId != 0) menus.add(
+        menus.add(
             OptionRequest(
                 AudioOption.get_lyrics_menu,
                 holder.play.context.getString(R.string.get_lyrics_menu),
@@ -934,217 +936,217 @@ class CatalogV2SectionAdapter(
                 false
             )
         )
-        menus.add(
-            OptionRequest(
-                AudioOption.bitrate_item_audio,
-                holder.play.context.getString(R.string.get_bitrate),
-                R.drawable.high_quality,
-                false
-            )
-        )
-        menus.add(
-            OptionRequest(
-                AudioOption.search_by_artist,
-                holder.play.context.getString(R.string.search_by_artist),
-                R.drawable.magnify,
-                true
-            )
-        )
-        menus.add(
-            OptionRequest(
-                AudioOption.copy_url,
-                holder.play.context.getString(R.string.copy_url),
-                R.drawable.content_copy,
-                false
-            )
-        )
-        menus.header(
-            Utils.firstNonEmptyString(audio.artist, " ") + " - " + audio.title,
-            R.drawable.song,
-            audio.thumb_image_little
-        )
-        menus.columns(2)
-        menus.show(
-            (holder.play.context as FragmentActivity).supportFragmentManager,
-            "audio_options"
-        ) { _, option ->
-            when (option.id) {
-                AudioOption.play_item_audio -> {
-                    doPlay(holder.play.context, position, audio)
-                }
-
-                AudioOption.play_item_after_current_audio -> MusicPlaybackController.playAfterCurrent(
-                    audio
+            .add(
+                OptionRequest(
+                    AudioOption.bitrate_item_audio,
+                    holder.play.context.getString(R.string.get_bitrate),
+                    R.drawable.high_quality,
+                    false
                 )
-
-                AudioOption.edit_track -> {
-                    fireEditTrack(holder.play.context, position, audio)
-                }
-
-                AudioOption.share_button -> SendAttachmentsActivity.startForSendAttachments(
-                    holder.play.context,
-                    accountId,
-                    audio
+            )
+            .add(
+                OptionRequest(
+                    AudioOption.search_by_artist,
+                    holder.play.context.getString(R.string.search_by_artist),
+                    R.drawable.magnify,
+                    true
                 )
+            )
+            .add(
+                OptionRequest(
+                    AudioOption.copy_url,
+                    holder.play.context.getString(R.string.copy_url),
+                    R.drawable.content_copy,
+                    false
+                )
+            )
+            .header(
+                Utils.firstNonEmptyString(audio.artist, " ") + " - " + audio.title,
+                R.drawable.song,
+                audio.thumb_image_little
+            )
+            .columns(2)
+            .show(
+                (holder.play.context as FragmentActivity).supportFragmentManager,
+                "audio_options"
+            ) { _, option ->
+                when (option.id) {
+                    AudioOption.play_item_audio -> {
+                        doPlay(holder.play.context, position, audio)
+                    }
 
-                AudioOption.search_by_artist -> PlaceFactory.getSingleTabSearchPlace(
-                    accountId,
-                    SearchContentType.AUDIOS,
-                    AudioSearchCriteria(
-                        audio.artist, by_artist = true, in_main_page = false
+                    AudioOption.play_item_after_current_audio -> MusicPlaybackController.playAfterCurrent(
+                        audio
                     )
-                ).tryOpenWith(holder.play.context)
 
-                AudioOption.get_lyrics_menu -> getLyrics(holder.play.context, audio)
-                AudioOption.get_recommendation_by_audio -> PlaceFactory.SearchByAudioPlace(
-                    accountId, audio.ownerId, audio.id
-                ).tryOpenWith(holder.play.context)
-
-                AudioOption.open_album -> PlaceFactory.getAudiosInAlbumPlace(
-                    accountId,
-                    audio.album_owner_id,
-                    audio.albumId,
-                    audio.album_access_key
-                ).tryOpenWith(holder.play.context)
-
-                AudioOption.copy_url -> {
-                    val clipboard =
-                        holder.play.context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager?
-                    val clip = ClipData.newPlainText("response", audio.url)
-                    clipboard?.setPrimaryClip(clip)
-                    CustomToast.createCustomToast(holder.play.context, null)
-                        ?.showToast(R.string.copied)
-                }
-
-                AudioOption.add_item_audio -> {
-                    val myAudio = audio.ownerId == accountId
-                    if (myAudio) {
-                        deleteTrack(holder.play.context, accountId, audio, position)
-                    } else {
-                        addTrack(holder.play.context, accountId, audio)
+                    AudioOption.edit_track -> {
+                        fireEditTrack(holder.play.context, position, audio)
                     }
-                }
 
-                AudioOption.add_and_download_button -> {
-                    if (audio.ownerId != accountId) {
-                        addTrack(holder.play.context, accountId, audio)
-                    }
-                    if (!AppPerms.hasReadWriteStoragePermission(holder.play.context)) {
-                        clickListener?.onRequestWritePermissions()
-                        return@show
-                    }
-                    audio.downloadIndicator = 1
-                    updateDownloadState(holder, audio)
-                    val ret = DownloadWorkUtils.doDownloadAudio(
+                    AudioOption.share_button -> SendAttachmentsActivity.startForSendAttachments(
                         holder.play.context,
-                        audio,
                         accountId,
-                        Force = false,
-                        isLocal = false
+                        audio
                     )
-                    when (ret) {
-                        0 -> CustomToast.createCustomToast(holder.play.context, null)
-                            ?.showToastBottom(R.string.saved_audio)
 
-                        1, 2 -> {
-                            CustomSnackbars.createCustomSnackbars(view)
-                                ?.setDurationSnack(BaseTransientBottomBar.LENGTH_LONG)
-                                ?.themedSnack(if (ret == 1) R.string.audio_force_download else R.string.audio_force_download_pc)
-                                ?.setAction(
-                                    R.string.button_yes
-                                ) {
-                                    DownloadWorkUtils.doDownloadAudio(
-                                        holder.play.context,
-                                        audio,
-                                        accountId,
-                                        Force = true,
-                                        isLocal = false
-                                    )
-                                }
-                                ?.show()
-                        }
-
-                        else -> {
-                            audio.downloadIndicator = 0
-                            updateDownloadState(holder, audio)
-                            CustomToast.createCustomToast(holder.play.context, null)
-                                ?.showToastBottom(R.string.error_audio)
-                        }
-                    }
-                }
-
-                AudioOption.save_item_audio -> {
-                    if (!AppPerms.hasReadWriteStoragePermission(holder.play.context)) {
-                        clickListener?.onRequestWritePermissions()
-                        return@show
-                    }
-                    audio.downloadIndicator = 1
-                    updateDownloadState(holder, audio)
-                    val ret = DownloadWorkUtils.doDownloadAudio(
-                        holder.play.context,
-                        audio,
+                    AudioOption.search_by_artist -> PlaceFactory.getSingleTabSearchPlace(
                         accountId,
-                        Force = false,
-                        isLocal = false
-                    )
-                    when (ret) {
-                        0 -> CustomToast.createCustomToast(holder.play.context, null)
-                            ?.showToastBottom(R.string.saved_audio)
+                        SearchContentType.AUDIOS,
+                        AudioSearchCriteria(
+                            audio.artist, by_artist = true, in_main_page = false
+                        )
+                    ).tryOpenWith(holder.play.context)
 
-                        1, 2 -> {
-                            CustomSnackbars.createCustomSnackbars(view)
-                                ?.setDurationSnack(BaseTransientBottomBar.LENGTH_LONG)
-                                ?.themedSnack(if (ret == 1) R.string.audio_force_download else R.string.audio_force_download_pc)
-                                ?.setAction(
-                                    R.string.button_yes
-                                ) {
-                                    DownloadWorkUtils.doDownloadAudio(
-                                        holder.play.context,
-                                        audio,
-                                        accountId,
-                                        Force = true,
-                                        isLocal = false
-                                    )
-                                }
-                                ?.show()
-                        }
+                    AudioOption.get_lyrics_menu -> getLyrics(holder.play.context, audio)
+                    AudioOption.get_recommendation_by_audio -> PlaceFactory.SearchByAudioPlace(
+                        accountId, audio.ownerId, audio.id
+                    ).tryOpenWith(holder.play.context)
 
-                        else -> {
-                            audio.downloadIndicator = 0
-                            updateDownloadState(holder, audio)
-                            CustomToast.createCustomToast(holder.play.context, null)
-                                ?.showToastBottom(R.string.error_audio)
+                    AudioOption.open_album -> PlaceFactory.getAudiosInAlbumPlace(
+                        accountId,
+                        audio.album_owner_id,
+                        audio.albumId,
+                        audio.album_access_key
+                    ).tryOpenWith(holder.play.context)
+
+                    AudioOption.copy_url -> {
+                        val clipboard =
+                            holder.play.context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager?
+                        val clip = ClipData.newPlainText("response", audio.url)
+                        clipboard?.setPrimaryClip(clip)
+                        CustomToast.createCustomToast(holder.play.context, null)
+                            ?.showToast(R.string.copied)
+                    }
+
+                    AudioOption.add_item_audio -> {
+                        val myAudio = audio.ownerId == accountId
+                        if (myAudio) {
+                            deleteTrack(holder.play.context, accountId, audio, position)
+                        } else {
+                            addTrack(holder.play.context, accountId, audio)
                         }
                     }
-                }
 
-                AudioOption.bitrate_item_audio -> getMp3AndBitrate(
-                    holder.play.context,
-                    accountId, audio
-                )
-
-                AudioOption.goto_artist -> {
-                    val artists = Utils.getArrayFromHash(
-                        audio.main_artists
-                    )
-                    if (audio.main_artists?.keys?.size.orZero() > 1) {
-                        MaterialAlertDialogBuilder(holder.play.context)
-                            .setItems(artists[1]) { _, which ->
-                                PlaceFactory.getArtistPlace(
-                                    accountId,
-                                    artists[0][which]
-                                ).tryOpenWith(holder.play.context)
-                            }
-                            .show()
-                    } else {
-                        PlaceFactory.getArtistPlace(
+                    AudioOption.add_and_download_button -> {
+                        if (audio.ownerId != accountId) {
+                            addTrack(holder.play.context, accountId, audio)
+                        }
+                        if (!AppPerms.hasReadWriteStoragePermission(holder.play.context)) {
+                            clickListener?.onRequestWritePermissions()
+                            return@show
+                        }
+                        audio.downloadIndicator = 1
+                        updateDownloadState(holder, audio)
+                        val ret = DownloadWorkUtils.doDownloadAudio(
+                            holder.play.context,
+                            audio,
                             accountId,
-                            artists[0][0]
-                        ).tryOpenWith(holder.play.context)
+                            Force = false,
+                            isLocal = false
+                        )
+                        when (ret) {
+                            0 -> CustomToast.createCustomToast(holder.play.context, null)
+                                ?.showToastBottom(R.string.saved_audio)
+
+                            1, 2 -> {
+                                CustomSnackbars.createCustomSnackbars(view)
+                                    ?.setDurationSnack(BaseTransientBottomBar.LENGTH_LONG)
+                                    ?.themedSnack(if (ret == 1) R.string.audio_force_download else R.string.audio_force_download_pc)
+                                    ?.setAction(
+                                        R.string.button_yes
+                                    ) {
+                                        DownloadWorkUtils.doDownloadAudio(
+                                            holder.play.context,
+                                            audio,
+                                            accountId,
+                                            Force = true,
+                                            isLocal = false
+                                        )
+                                    }
+                                    ?.show()
+                            }
+
+                            else -> {
+                                audio.downloadIndicator = 0
+                                updateDownloadState(holder, audio)
+                                CustomToast.createCustomToast(holder.play.context, null)
+                                    ?.showToastBottom(R.string.error_audio)
+                            }
+                        }
+                    }
+
+                    AudioOption.save_item_audio -> {
+                        if (!AppPerms.hasReadWriteStoragePermission(holder.play.context)) {
+                            clickListener?.onRequestWritePermissions()
+                            return@show
+                        }
+                        audio.downloadIndicator = 1
+                        updateDownloadState(holder, audio)
+                        val ret = DownloadWorkUtils.doDownloadAudio(
+                            holder.play.context,
+                            audio,
+                            accountId,
+                            Force = false,
+                            isLocal = false
+                        )
+                        when (ret) {
+                            0 -> CustomToast.createCustomToast(holder.play.context, null)
+                                ?.showToastBottom(R.string.saved_audio)
+
+                            1, 2 -> {
+                                CustomSnackbars.createCustomSnackbars(view)
+                                    ?.setDurationSnack(BaseTransientBottomBar.LENGTH_LONG)
+                                    ?.themedSnack(if (ret == 1) R.string.audio_force_download else R.string.audio_force_download_pc)
+                                    ?.setAction(
+                                        R.string.button_yes
+                                    ) {
+                                        DownloadWorkUtils.doDownloadAudio(
+                                            holder.play.context,
+                                            audio,
+                                            accountId,
+                                            Force = true,
+                                            isLocal = false
+                                        )
+                                    }
+                                    ?.show()
+                            }
+
+                            else -> {
+                                audio.downloadIndicator = 0
+                                updateDownloadState(holder, audio)
+                                CustomToast.createCustomToast(holder.play.context, null)
+                                    ?.showToastBottom(R.string.error_audio)
+                            }
+                        }
+                    }
+
+                    AudioOption.bitrate_item_audio -> getMp3AndBitrate(
+                        holder.play.context,
+                        accountId, audio
+                    )
+
+                    AudioOption.goto_artist -> {
+                        val artists = Utils.getArrayFromHash(
+                            audio.main_artists
+                        )
+                        if (audio.main_artists?.keys?.size.orZero() > 1) {
+                            MaterialAlertDialogBuilder(holder.play.context)
+                                .setItems(artists[1]) { _, which ->
+                                    PlaceFactory.getArtistPlace(
+                                        accountId,
+                                        artists[0][which]
+                                    ).tryOpenWith(holder.play.context)
+                                }
+                                .show()
+                        } else {
+                            PlaceFactory.getArtistPlace(
+                                accountId,
+                                artists[0][0]
+                            ).tryOpenWith(holder.play.context)
+                        }
                     }
                 }
             }
-        }
     }
 
     internal fun doPlay(context: Context, position: Int, audio: Audio) {
@@ -1181,7 +1183,6 @@ class CatalogV2SectionAdapter(
         val visual: ThorVGLottieView = itemView.findViewById(R.id.item_audio_visual)
         val time: TextView = itemView.findViewById(R.id.item_audio_time)
         val saved: ImageView = itemView.findViewById(R.id.saved)
-        private val lyric: ImageView = itemView.findViewById(R.id.lyric)
         val my: ImageView = itemView.findViewById(R.id.my)
         private val quality: ImageView = itemView.findViewById(R.id.quality)
         private val trackOption: View = itemView.findViewById(R.id.track_option)
@@ -1250,7 +1251,6 @@ class CatalogV2SectionAdapter(
                 time.visibility = View.VISIBLE
                 time.text = AppTextUtils.getDurationString(audio.duration)
             }
-            lyric.visibility = if (audio.lyricsId != 0) View.VISIBLE else View.GONE
             isSelectedView.visibility = if (audio.isSelected) View.VISIBLE else View.GONE
             if (audio.isSelected) {
                 when {

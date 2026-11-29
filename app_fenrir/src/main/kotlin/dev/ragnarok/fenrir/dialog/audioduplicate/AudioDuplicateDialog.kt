@@ -241,14 +241,14 @@ class AudioDuplicateDialog :
                     cursor.close()
                     return null
                 }
-                var TrackName =
+                var trackName =
                     cursor.getString(MediaStore.MediaColumns.DISPLAY_NAME)?.replace(".mp3", "")
                         .orEmpty()
-                var Artist = ""
-                val arr = TrackName.split(Regex(" - ")).toTypedArray()
+                var artist = ""
+                val arr = trackName.split(Regex(" - ")).toTypedArray()
                 if (arr.size > 1) {
-                    Artist = arr[0]
-                    TrackName = TrackName.replace("$Artist - ", "")
+                    artist = arr[0]
+                    trackName = trackName.replace("$artist - ", "")
                 }
                 var dur =
                     cursor.getInt(MediaStore.MediaColumns.DURATION)
@@ -256,7 +256,7 @@ class AudioDuplicateDialog :
                     dur /= 1000
                 }
                 val ret = Audio().setId(data.hashCode()).setOwnerId(accountId).setDuration(dur)
-                    .setUrl(data).setTitle(TrackName).setArtist(Artist)
+                    .setUrl(data).setTitle(trackName).setArtist(artist)
                 cursor.close()
                 return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     ret.setThumb_image_big(data).setThumb_image_little(data)

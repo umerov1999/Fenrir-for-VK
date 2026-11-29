@@ -143,93 +143,97 @@ class VideosLocalServerFragment :
     }
 
     override fun doVideoMenu(accountId: Long, position: Int, video: Video) {
-        val menus = ModalBottomSheetDialogFragment.Builder()
-        menus.add(
-            OptionRequest(
-                VideoLocalServerOption.save_item_video,
-                getString(R.string.download),
-                R.drawable.save,
-                true
+        ModalBottomSheetDialogFragment.Builder()
+            .add(
+                OptionRequest(
+                    VideoLocalServerOption.save_item_video,
+                    getString(R.string.download),
+                    R.drawable.save,
+                    true
+                )
             )
-        )
-        menus.add(
-            OptionRequest(
-                VideoLocalServerOption.play_item_video,
-                getString(R.string.play),
-                R.drawable.play,
-                true
+            .add(
+                OptionRequest(
+                    VideoLocalServerOption.play_item_video,
+                    getString(R.string.play),
+                    R.drawable.play,
+                    true
+                )
             )
-        )
-        menus.add(
-            OptionRequest(
-                VideoLocalServerOption.update_time_item_video,
-                getString(R.string.update_time),
-                R.drawable.ic_recent,
-                false
+            .add(
+                OptionRequest(
+                    VideoLocalServerOption.update_time_item_video,
+                    getString(R.string.update_time),
+                    R.drawable.ic_recent,
+                    false
+                )
             )
-        )
-        menus.add(
-            OptionRequest(
-                VideoLocalServerOption.delete_item_video,
-                getString(R.string.delete),
-                R.drawable.ic_outline_delete,
-                true
+            .add(
+                OptionRequest(
+                    VideoLocalServerOption.delete_item_video,
+                    getString(R.string.delete),
+                    R.drawable.ic_outline_delete,
+                    true
+                )
             )
-        )
-        menus.add(
-            OptionRequest(
-                VideoLocalServerOption.edit_item_video,
-                getString(R.string.edit),
-                R.drawable.about_writed,
-                true
+            .add(
+                OptionRequest(
+                    VideoLocalServerOption.edit_item_video,
+                    getString(R.string.edit),
+                    R.drawable.about_writed,
+                    true
+                )
             )
-        )
-        menus.header(
-            Utils.firstNonEmptyString(video.description, " ") + " - " + video.title,
-            R.drawable.video,
-            null
-        )
-        menus.columns(2)
-        menus.show(
-            childFragmentManager,
-            "server_video_options"
-        ) { _, option ->
-            when (option.id) {
-                VideoLocalServerOption.save_item_video -> {
-                    presenter?.firePrepareDownload(position, video)
-                }
+            .header(
+                Utils.firstNonEmptyString(video.description, " ") + " - " + video.title,
+                R.drawable.video,
+                null
+            )
+            .columns(2)
+            .show(
+                childFragmentManager,
+                "server_video_options"
+            ) { _, option ->
+                when (option.id) {
+                    VideoLocalServerOption.save_item_video -> {
+                        presenter?.firePrepareDownload(position, video)
+                    }
 
-                VideoLocalServerOption.play_item_video -> {
-                    getVkInternalPlayerPlace(video, InternalVideoSize.SIZE_720, true).tryOpenWith(
-                        requireActivity()
-                    )
-                }
+                    VideoLocalServerOption.play_item_video -> {
+                        getVkInternalPlayerPlace(
+                            video,
+                            InternalVideoSize.SIZE_720,
+                            true
+                        ).tryOpenWith(
+                            requireActivity()
+                        )
+                    }
 
-                VideoLocalServerOption.update_time_item_video -> {
-                    presenter?.fireUpdateTime(video)
-                }
+                    VideoLocalServerOption.update_time_item_video -> {
+                        presenter?.fireUpdateTime(video)
+                    }
 
-                VideoLocalServerOption.edit_item_video -> {
-                    presenter?.firePrepareEditFileName(video)
-                }
+                    VideoLocalServerOption.edit_item_video -> {
+                        presenter?.firePrepareEditFileName(video)
+                    }
 
-                VideoLocalServerOption.delete_item_video -> {
-                    MaterialAlertDialogBuilder(
-                        requireActivity()
-                    )
-                        .setMessage(R.string.do_delete)
-                        .setTitle(R.string.confirmation)
-                        .setCancelable(true)
-                        .setPositiveButton(R.string.button_yes) { _, _ ->
-                            presenter?.fireDeleteVideo(position, video)
-                        }
-                        .setNegativeButton(R.string.button_cancel, null)
-                        .show()
-                }
+                    VideoLocalServerOption.delete_item_video -> {
+                        MaterialAlertDialogBuilder(
+                            requireActivity()
+                        )
+                            .setMessage(R.string.do_delete)
+                            .setTitle(R.string.confirmation)
+                            .setCancelable(true)
+                            .setPositiveButton(R.string.button_yes) { _, _ ->
+                                presenter?.fireDeleteVideo(position, video)
+                            }
+                            .setNegativeButton(R.string.button_cancel, null)
+                            .show()
+                    }
 
-                else -> {}
+                    else -> {}
+                }
             }
-        }
     }
 
     override fun onDownloadVideoNextStage() {

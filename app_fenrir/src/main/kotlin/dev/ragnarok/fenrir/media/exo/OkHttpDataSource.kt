@@ -267,6 +267,12 @@ class OkHttpDataSource internal constructor(
             call.cancel()
             throw InterruptedIOException()
         } catch (ee: ExecutionException) {
+            // Rethrow the IOException passed to onFailure so that callers can classify it by its type,
+            // for example as a timeout.
+            val cause = ee.cause
+            if (cause is IOException) {
+                throw cause
+            }
             throw IOException(ee)
         }
     }

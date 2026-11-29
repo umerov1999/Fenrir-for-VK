@@ -341,30 +341,30 @@ class DocsFragment : BaseMvpFragment<DocsListPresenter, IDocListView>(), IDocLis
 
     override fun onMenuClick(index: Int, doc: Document, isMy: Boolean) {
         val menus = ModalBottomSheetDialogFragment.Builder()
-        menus.add(
-            OptionRequest(
-                DocsOption.open_item_doc,
-                getString(R.string.open),
-                R.drawable.view,
-                true
+            .add(
+                OptionRequest(
+                    DocsOption.open_item_doc,
+                    getString(R.string.open),
+                    R.drawable.view,
+                    true
+                )
             )
-        )
-        menus.add(
-            OptionRequest(
-                DocsOption.share_item_doc,
-                getString(R.string.share),
-                R.drawable.share,
-                true
+            .add(
+                OptionRequest(
+                    DocsOption.share_item_doc,
+                    getString(R.string.share),
+                    R.drawable.share,
+                    true
+                )
             )
-        )
-        menus.add(
-            OptionRequest(
-                DocsOption.go_to_owner_doc,
-                getString(R.string.goto_user),
-                R.drawable.person,
-                false
+            .add(
+                OptionRequest(
+                    DocsOption.go_to_owner_doc,
+                    getString(R.string.goto_user),
+                    R.drawable.person,
+                    false
+                )
             )
-        )
         if (isMy) {
             menus.add(
                 OptionRequest(
@@ -384,14 +384,14 @@ class DocsFragment : BaseMvpFragment<DocsListPresenter, IDocListView>(), IDocLis
                 )
             )
         }
-        menus.header(doc.title, R.drawable.book, doc.getPreviewWithSize(PhotoSize.X, true))
-        menus.columns(2)
-        menus.show(
-            childFragmentManager,
-            "docs_options"
-        ) { _, option ->
-            onMenuSelect(index, doc, option)
-        }
+            .header(doc.title, R.drawable.book, doc.getPreviewWithSize(PhotoSize.X, true))
+            .columns(2)
+            .show(
+                childFragmentManager,
+                "docs_options"
+            ) { _, option ->
+                onMenuSelect(index, doc, option)
+            }
     }
 
     private fun postToMyWall(accountId: Long, document: Document) {

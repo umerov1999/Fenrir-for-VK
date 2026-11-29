@@ -6,18 +6,22 @@ import dev.ragnarok.filegallery.Includes
 import dev.ragnarok.filegallery.db.interfaces.ISearchRequestHelperStorage
 import dev.ragnarok.filegallery.filePathToUrl
 import dev.ragnarok.filegallery.fragment.base.RxSupportPresenter
+import dev.ragnarok.filegallery.media.music.MusicPlaybackController.observeServiceBinding
 import dev.ragnarok.filegallery.model.Audio
 import dev.ragnarok.filegallery.model.FileType
 import dev.ragnarok.filegallery.model.Photo
 import dev.ragnarok.filegallery.model.Video
 import dev.ragnarok.filegallery.model.tags.TagDir
 import dev.ragnarok.filegallery.util.Utils
+import dev.ragnarok.filegallery.util.coroutines.CancelableJob
 import dev.ragnarok.filegallery.util.coroutines.CoroutinesUtils.fromIOToMain
+import dev.ragnarok.filegallery.util.coroutines.CoroutinesUtils.sharedFlowToMain
 
-class TagDirPresenter(private val owner_id: Long) :
+class TagDirPresenter(private val ownerId: Long) :
     RxSupportPresenter<ITagDirView>() {
     private val tagDirData: ArrayList<TagDir> = ArrayList()
     private val tagDirDataSearch: ArrayList<TagDir> = ArrayList()
+    private var serviceStatusJob = CancelableJob()
     private var q: String? = null
     private val storage: ISearchRequestHelperStorage =
         Includes.stores.searchQueriesStore()
@@ -25,6 +29,11 @@ class TagDirPresenter(private val owner_id: Long) :
     override fun onGuiCreated(viewHost: ITagDirView) {
         super.onGuiCreated(viewHost)
         viewHost.displayData(if (q == null) tagDirData else tagDirDataSearch)
+    }
+
+    override fun onDestroyed() {
+        serviceStatusJob.cancel()
+        super.onDestroyed()
     }
 
     fun doSearch(str: String?) {
@@ -58,7 +67,7 @@ class TagDirPresenter(private val owner_id: Long) :
 
     private fun loadActualData() {
         appendJob(
-            storage.getTagDirs(owner_id)
+            storage.getTagDirs(ownerId)
                 .fromIOToMain(
                     { onActualDataReceived(it) },
                     { t -> onActualDataGetError(t) })
@@ -146,19 +155,19 @@ class TagDirPresenter(private val owner_id: Long) :
                 audio.setUrl(i.path?.filePathToUrl())
                 audio.setThumb_image(i.path?.filePathToUrl("thumb_file"))
 
-                var TrackName: String =
+                var trackName: String =
                     i.name?.replace(".mp3", "") ?: ""
-                val Artist: String
-                val arr = TrackName.split(Regex(" - ")).toTypedArray()
+                val artist: String
+                val arr = trackName.split(Regex(" - ")).toTypedArray()
                 if (arr.size > 1) {
-                    Artist = arr[0]
-                    TrackName = TrackName.replace("$Artist - ", "")
+                    artist = arr[0]
+                    trackName = trackName.replace("$artist - ", "")
                 } else {
-                    Artist = i.name ?: ""
+                    artist = i.name ?: ""
                 }
                 audio.setIsLocal()
-                audio.setArtist(Artist)
-                audio.setTitle(TrackName)
+                audio.setArtist(artist)
+                audio.setTitle(trackName)
 
                 mAudios.add(audio)
                 o++
@@ -179,5 +188,10 @@ class TagDirPresenter(private val owner_id: Long) :
 
     init {
         loadActualData()
+
+        serviceStatusJob += observeServiceBinding()
+            .sharedFlowToMain {
+                view?.onServiceBindEvent(it)
+            }
     }
 }

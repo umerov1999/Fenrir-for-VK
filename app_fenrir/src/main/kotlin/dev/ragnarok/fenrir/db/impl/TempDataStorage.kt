@@ -372,7 +372,6 @@ class TempDataStorage internal constructor(context: Context) : ITempDataStorage 
                     cv.put(AudiosColumns.TITLE, i.title)
                     cv.put(AudiosColumns.DURATION, i.duration)
                     cv.put(AudiosColumns.URL, i.url)
-                    cv.put(AudiosColumns.LYRICS_ID, i.lyricsId)
                     cv.put(AudiosColumns.DATE, i.date)
                     cv.put(AudiosColumns.ALBUM_ID, i.albumId)
                     cv.put(AudiosColumns.ALBUM_OWNER_ID, i.album_owner_id)
@@ -572,7 +571,6 @@ class TempDataStorage internal constructor(context: Context) : ITempDataStorage 
             AudiosColumns.TITLE,
             AudiosColumns.DURATION,
             AudiosColumns.URL,
-            AudiosColumns.LYRICS_ID,
             AudiosColumns.DATE,
             AudiosColumns.ALBUM_ID,
             AudiosColumns.ALBUM_OWNER_ID,
@@ -600,7 +598,6 @@ class TempDataStorage internal constructor(context: Context) : ITempDataStorage 
                 .setTitle(cursor.getString(AudiosColumns.TITLE))
                 .setDuration(cursor.getInt(AudiosColumns.DURATION))
                 .setUrl(cursor.getString(AudiosColumns.URL))
-                .setLyricsId(cursor.getInt(AudiosColumns.LYRICS_ID))
                 .setDate(cursor.getLong(AudiosColumns.DATE))
                 .setAlbumId(cursor.getInt(AudiosColumns.ALBUM_ID))
                 .setAlbum_owner_id(cursor.getLong(AudiosColumns.ALBUM_OWNER_ID))

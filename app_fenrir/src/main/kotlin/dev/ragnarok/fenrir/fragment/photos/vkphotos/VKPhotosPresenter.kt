@@ -295,7 +295,7 @@ class VKPhotosPresenter(
             )
         }
         if (loadedIdPhoto > 0) {
-            for ((opt, i) in photos.withIndex()) {
+            for ([opt, i] in photos.withIndex()) {
                 if (i.photo.getObjectId() == loadedIdPhoto) {
                     i.current = true
                     view?.notifyPhotosChanged(opt, 1)

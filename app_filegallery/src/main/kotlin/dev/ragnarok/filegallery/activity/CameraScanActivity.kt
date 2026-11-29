@@ -238,7 +238,7 @@ class CameraScanActivity : NoMainActivity() {
         }
         finder?.possibleResultPoints?.clear()
 
-        for ((_, text, _, position) in result.orEmpty()) {
+        for ([_, text, _, position] in result.orEmpty()) {
             finder?.pushPoints(position.topLeft)
             finder?.pushPoints(position.topRight)
             finder?.pushPoints(position.bottomLeft)
@@ -659,7 +659,7 @@ class CameraScanActivity : NoMainActivity() {
                 return e.localizedMessage
             }
             finalBitmap.recycle()
-            for ((_, text) in result) {
+            for ([_, text] in result) {
                 if (text.nonNullNoEmpty()) {
                     return text
                 }

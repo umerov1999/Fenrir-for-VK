@@ -2,7 +2,7 @@
 # APP
 developerBuild = "false"
 
-agpVersion = "9.5.2"
+agpVersion = "9.5.3"
 appCompileSDK = "37"
 appCompileSDKMinor = "2"
 appBuildTools = "37.0.0"
@@ -38,7 +38,7 @@ exifinterfaceVersion = "1.5.0-beta02"
 fragmentVersion = "1.9.1"
 graphicsShapesAndroidVersion = "1.1.0"
 lifecycleVersion = "2.12.0-alpha06"
-media3Version = "1.12.0-beta01"
+media3Version = "1.12.0-rc01"
 resourceInspectionAnnotationVersion = "1.0.1"
 savedStateVersion = "1.6.0-alpha06"
 swiperefreshlayoutVersion = "1.2.0"
@@ -63,7 +63,7 @@ autoValueVersion = "1.11.1"
 
 # Common Libraries
 gmsServicesVersion = "4.6.0"
-kotlinVersion = "2.4.21"
+kotlinVersion = "2.5.0-RC2"
 kotlinCoroutinesVersion = "1.11.0"
 kotlinSerializerVersion = "1.13.0"
 kotlinAtomicfuVersion = "0.33.0"

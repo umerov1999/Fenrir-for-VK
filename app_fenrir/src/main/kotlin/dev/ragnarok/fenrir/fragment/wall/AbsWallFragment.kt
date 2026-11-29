@@ -442,26 +442,26 @@ abstract class AbsWallFragment<V : IWallView, P : AbsWallPresenter<V>> :
             FindAttachmentType.TYPE_MULTI,
             FindAttachmentType.TYPE_POST_WITH_QUERY
         )
-        val menus = ModalBottomSheetDialogFragment.Builder()
-        menus.add(
-            OptionRequest(
-                0,
-                getString(R.string.attachments_in_wall),
-                R.drawable.attachment,
-                true
+        ModalBottomSheetDialogFragment.Builder()
+            .add(
+                OptionRequest(
+                    0,
+                    getString(R.string.attachments_in_wall),
+                    R.drawable.attachment,
+                    true
+                )
             )
-        )
-        menus.add(OptionRequest(1, getString(R.string.posts_with_query), R.drawable.magnify, false))
-        menus.show(
-            childFragmentManager,
-            "attachments_select"
-        ) { _, option ->
-            getWallAttachmentsPlace(
-                accountId,
-                ownerId,
-                types[option.id]
-            ).tryOpenWith(requireActivity())
-        }
+            .add(OptionRequest(1, getString(R.string.posts_with_query), R.drawable.magnify, false))
+            .show(
+                childFragmentManager,
+                "attachments_select"
+            ) { _, option ->
+                getWallAttachmentsPlace(
+                    accountId,
+                    ownerId,
+                    types[option.id]
+                ).tryOpenWith(requireActivity())
+            }
     }
 
     override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
@@ -536,37 +536,37 @@ abstract class AbsWallFragment<V : IWallView, P : AbsWallPresenter<V>> :
             }
 
             R.id.search_stories -> {
-                val menus = ModalBottomSheetDialogFragment.Builder()
-                menus.add(
-                    OptionRequest(
-                        0,
-                        getString(R.string.by_name),
-                        R.drawable.pencil,
-                        false
+                ModalBottomSheetDialogFragment.Builder()
+                    .add(
+                        OptionRequest(
+                            0,
+                            getString(R.string.by_name),
+                            R.drawable.pencil,
+                            false
+                        )
                     )
-                )
-                menus.add(
-                    OptionRequest(
-                        1,
-                        getString(R.string.by_owner),
-                        R.drawable.person,
-                        false
+                    .add(
+                        OptionRequest(
+                            1,
+                            getString(R.string.by_owner),
+                            R.drawable.person,
+                            false
+                        )
                     )
-                )
-                menus.show(
-                    childFragmentManager,
-                    "search_story_options"
-                ) { _, option ->
-                    when (option.id) {
-                        0 -> {
-                            presenter?.searchStory(true)
-                        }
+                    .show(
+                        childFragmentManager,
+                        "search_story_options"
+                    ) { _, option ->
+                        when (option.id) {
+                            0 -> {
+                                presenter?.searchStory(true)
+                            }
 
-                        1 -> {
-                            presenter?.searchStory(false)
+                            1 -> {
+                                presenter?.searchStory(false)
+                            }
                         }
                     }
-                }
                 return true
             }
 

@@ -40,8 +40,8 @@ kotlin {
         jvmTarget.set(JvmTarget.JVM_21)
         freeCompilerArgs.addAll(
             setOf(
-                "-XXLanguage:+PropertyParamAnnotationDefaultTargetMode",
-                "-jvm-default=no-compatibility"
+                "-jvm-default=no-compatibility",
+                "-Xwarning-level=RETURN_VALUE_NOT_USED:disabled"
             )
         )
     }

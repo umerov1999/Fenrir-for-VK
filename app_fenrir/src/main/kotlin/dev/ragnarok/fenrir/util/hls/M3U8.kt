@@ -86,7 +86,7 @@ class M3U8 {
                                 0
                             }
                         }
-                        urls.sortWith { (key), (key1) ->
+                        urls.sortWith { (key), [key1] ->
                             -key.compareTo(key1)
                         }
                         if (urls.isNotEmpty()) {
@@ -199,7 +199,7 @@ class M3U8 {
                             0
                         }
                     } while (line != null)
-                    urls.sortWith { (key), (key1) ->
+                    urls.sortWith { (key), [key1] ->
                         -key.compareTo(key1)
                     }
                     if (urls.isNotEmpty()) {
@@ -354,7 +354,7 @@ class M3U8 {
             if (properties != null) {
                 sb.append(", properties = { ")
                 properties?.let {
-                    for ((key, value1) in it) {
+                    for ([key, value1] in it) {
                         sb.append(key)
                         sb.append(" = ")
                         sb.append(value1)
@@ -397,6 +397,7 @@ class M3U8 {
                 // #EXT-X-STREAM-INF:BANDWIDTH=1280000,CODECS="...",AUDIO="aac"
                 if (property.properties?.get("BANDWIDTH") != null) {
                     try {
+                        @Suppress("RETURN_VALUE_NOT_USED")
                         property.properties?.get("BANDWIDTH")?.toLong()
                     } catch (_: NumberFormatException) {
                         return null
@@ -407,6 +408,7 @@ class M3U8 {
             if (property.type == "EXTINF" && property.values != null) {
                 // #EXTINF:10.23,
                 try {
+                    @Suppress("RETURN_VALUE_NOT_USED")
                     property.values?.get(0)?.toDouble()
                 } catch (_: NumberFormatException) {
                     return null

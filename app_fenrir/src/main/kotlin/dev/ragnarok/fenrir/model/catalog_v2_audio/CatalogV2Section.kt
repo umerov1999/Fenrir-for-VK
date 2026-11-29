@@ -89,7 +89,7 @@ class CatalogV2Section : Parcelable {
     constructor(object_v: VKApiCatalogV2SectionResponse) {
         blocks = object_v.section?.blocks?.let { obj ->
             val op = ArrayList<AbsModel>(obj.size)
-            for ((ss, i) in obj.withIndex()) {
+            for ([ss, i] in obj.withIndex()) {
                 val s = CatalogV2Block(i)
                 if (i.data_type == "music_recommended_playlists") {
                     insertAllItemsByIds(s, object_v.recommended_playlists, i.playlists_ids) {

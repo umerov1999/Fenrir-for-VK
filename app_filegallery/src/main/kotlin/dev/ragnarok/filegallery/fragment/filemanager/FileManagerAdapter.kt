@@ -69,9 +69,9 @@ class FileManagerAdapter(context: Context, private var data: List<FileItem>) :
         }
     }
 
-    private fun getIndexAudio(audio: Audio?): Int {
+    private fun getIndexAudio(startPos: Int, audio: Audio?): Int {
         audio ?: return -1
-        for (i in data.indices) {
+        for (i in startPos..<data.size) {
             if (data[i].fileNameHash == audio.id && data[i].filePathHash == audio.ownerId) {
                 return i
             }
@@ -80,9 +80,11 @@ class FileManagerAdapter(context: Context, private var data: List<FileItem>) :
     }
 
     private fun updateAudio(audio: Audio?) {
-        val pos = getIndexAudio(audio)
-        if (pos != -1) {
-            notifyItemChanged(pos)
+        audio ?: return
+        var pos = getIndexAudio(0, audio)
+        while (pos != -1) {
+            notifyItemRangeChanged(pos, 1)
+            pos = getIndexAudio(pos + 1, audio)
         }
     }
 

@@ -464,7 +464,7 @@ abstract class AbsDtoAdapter<T>(name: String) : KSerializer<T> {
             }
             array ?: return LongArray(0)
             val list = LongArray(array.size)
-            for ((i, element) in array.withIndex()) {
+            for ([i, element] in array.withIndex()) {
                 list[i] = element.asPrimitiveSafe?.longOrNull.orZero()
             }
             return list
@@ -476,7 +476,7 @@ abstract class AbsDtoAdapter<T>(name: String) : KSerializer<T> {
             }
             array ?: return IntArray(0)
             val list = IntArray(array.size)
-            for ((i, element) in array.withIndex()) {
+            for ([i, element] in array.withIndex()) {
                 list[i] = element.asPrimitiveSafe?.intOrNull.orZero()
             }
             return list

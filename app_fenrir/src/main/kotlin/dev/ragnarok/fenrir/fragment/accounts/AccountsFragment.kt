@@ -492,14 +492,14 @@ class AccountsFragment : BaseMvpFragment<AccountsPresenter, IAccountsView>(), IA
                     true
                 )
             )
-            menus.add(
-                OptionRequest(
-                    1,
-                    getString(R.string.add_to_home_screen),
-                    R.drawable.plus,
-                    false
+                .add(
+                    OptionRequest(
+                        1,
+                        getString(R.string.add_to_home_screen),
+                        R.drawable.plus,
+                        false
+                    )
                 )
-            )
             if (!Settings.get().accounts().getLogin(account.getOwnerObjectId()).isNullOrEmpty()) {
                 menus.add(
                     OptionRequest(
@@ -556,67 +556,67 @@ class AccountsFragment : BaseMvpFragment<AccountsPresenter, IAccountsView>(), IA
             R.drawable.account_circle,
             account.owner?.maxSquareAvatar
         )
-        menus.show(
-            childFragmentManager,
-            "account_options"
-        ) { _, option ->
-            when (option.id) {
-                0 -> presenter?.fireDeleteAccount(account)
-                1 -> presenter?.createShortcut(requireActivity(), account)
-                2 -> presenter?.fireSetAsActive(account)
-                3 -> if (!Settings.get().security().isUsePinForSecurity) {
-                    navigateToSecuritySettings()
-                } else {
-                    presenter?.fireSetTempAccount(account.getOwnerObjectId())
-                    requestEnterPinForShowPassword.launch(
-                        Intent(
-                            requireActivity(),
-                            EnterPinActivity::class.java
-                        )
-                    )
-                }
-
-                4 -> {
-                    val root =
-                        View.inflate(requireActivity(), R.layout.dialog_enter_text, null)
-                    root.findViewById<TextInputEditText>(R.id.editText).setText(
-                        Settings.get().accounts().getDevice(account.getOwnerObjectId())
-                    )
-                    MaterialAlertDialogBuilder(requireActivity())
-                        .setTitle(R.string.set_device)
-                        .setCancelable(true)
-                        .setView(root)
-                        .setPositiveButton(R.string.button_ok) { _, _ ->
-                            Settings.get().accounts().storeDevice(
-                                account.getOwnerObjectId(),
-                                root.findViewById<TextInputEditText>(R.id.editText).text?.toString()
-                                    ?.trim()
-                            )
-                            Includes.proxySettings.broadcastUpdate(null)
-                        }
-                        .setNegativeButton(R.string.button_cancel, null)
-                        .show()
-                }
-
-                5 -> {
-                    presenter?.fireSetTempAccount(account.getOwnerObjectId())
-                    if (!hasReadWriteStoragePermission(requireActivity())) {
-                        requestWritePermissionExchangeToken.launch()
+            .show(
+                childFragmentManager,
+                "account_options"
+            ) { _, option ->
+                when (option.id) {
+                    0 -> presenter?.fireDeleteAccount(account)
+                    1 -> presenter?.createShortcut(requireActivity(), account)
+                    2 -> presenter?.fireSetAsActive(account)
+                    3 -> if (!Settings.get().security().isUsePinForSecurity) {
+                        navigateToSecuritySettings()
                     } else {
-                        if (!Settings.get().security().isUsePinForSecurity) {
-                            navigateToSecuritySettings()
-                        } else {
-                            requestEnterPinForExchangeToken.launch(
-                                Intent(
-                                    requireActivity(),
-                                    EnterPinActivity::class.java
-                                )
+                        presenter?.fireSetTempAccount(account.getOwnerObjectId())
+                        requestEnterPinForShowPassword.launch(
+                            Intent(
+                                requireActivity(),
+                                EnterPinActivity::class.java
                             )
+                        )
+                    }
+
+                    4 -> {
+                        val root =
+                            View.inflate(requireActivity(), R.layout.dialog_enter_text, null)
+                        root.findViewById<TextInputEditText>(R.id.editText).setText(
+                            Settings.get().accounts().getDevice(account.getOwnerObjectId())
+                        )
+                        MaterialAlertDialogBuilder(requireActivity())
+                            .setTitle(R.string.set_device)
+                            .setCancelable(true)
+                            .setView(root)
+                            .setPositiveButton(R.string.button_ok) { _, _ ->
+                                Settings.get().accounts().storeDevice(
+                                    account.getOwnerObjectId(),
+                                    root.findViewById<TextInputEditText>(R.id.editText).text?.toString()
+                                        ?.trim()
+                                )
+                                Includes.proxySettings.broadcastUpdate(null)
+                            }
+                            .setNegativeButton(R.string.button_cancel, null)
+                            .show()
+                    }
+
+                    5 -> {
+                        presenter?.fireSetTempAccount(account.getOwnerObjectId())
+                        if (!hasReadWriteStoragePermission(requireActivity())) {
+                            requestWritePermissionExchangeToken.launch()
+                        } else {
+                            if (!Settings.get().security().isUsePinForSecurity) {
+                                navigateToSecuritySettings()
+                            } else {
+                                requestEnterPinForExchangeToken.launch(
+                                    Intent(
+                                        requireActivity(),
+                                        EnterPinActivity::class.java
+                                    )
+                                )
+                            }
                         }
                     }
                 }
             }
-        }
     }
 
     private fun startImportAccounts() {

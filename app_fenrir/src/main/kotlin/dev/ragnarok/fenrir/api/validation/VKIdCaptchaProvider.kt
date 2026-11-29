@@ -39,7 +39,7 @@ class VKIdCaptchaProvider :
     override fun lookupSuccessToken(redirectUri: String): String? {
         val iterator: MutableIterator<Map.Entry<String, Entry>> = entryMap.entries.iterator()
         while (iterator.hasNext()) {
-            val (_, lookupEntry) = iterator.next()
+            val [_, lookupEntry] = iterator.next()
             if (System.currentTimeMillis() - lookupEntry.lastActivityTime > MAX_WAIT_DELAY) {
                 iterator.remove()
             }

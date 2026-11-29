@@ -49,7 +49,7 @@ class GroupInviteFCMMessage {
                 second
             )
         }
-            .fromScopeToMain(INSTANCE) { (groupInfo, userInfo) ->
+            .fromScopeToMain(INSTANCE) { [groupInfo, userInfo] ->
                 notifyImpl(app, userInfo.user, groupInfo.avatar, groupInfo.community)
             }
     }

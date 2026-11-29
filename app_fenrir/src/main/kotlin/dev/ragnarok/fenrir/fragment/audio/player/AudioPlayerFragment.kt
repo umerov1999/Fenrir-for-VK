@@ -736,7 +736,7 @@ class AudioPlayerFragment : BottomSheetDialogFragment(), CustomSeekBar.CustomSee
     private fun updateNowPlayingInfo() {
         val audioTrack = MusicPlaybackController.currentAudio
         if (mGetLyrics != null) {
-            if (audioTrack != null && audioTrack.lyricsId != 0) mGetLyrics?.visibility =
+            if (audioTrack != null) mGetLyrics?.visibility =
                 View.VISIBLE else mGetLyrics?.visibility = View.GONE
         }
         if (tvAlbum != null) {

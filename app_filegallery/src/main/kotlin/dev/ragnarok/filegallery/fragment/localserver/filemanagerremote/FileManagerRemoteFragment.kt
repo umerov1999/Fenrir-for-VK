@@ -432,27 +432,27 @@ class FileManagerRemoteFragment :
         t.setThumb_image(audio.preview_url)
         t.setDuration(audio.size.toInt())
 
-        var TrackName: String = audio.file_name?.replace(".mp3", "") ?: ""
-        val Artist: String
-        val arr = TrackName.split(Regex(" - ")).toTypedArray()
+        var trackName: String = audio.file_name?.replace(".mp3", "") ?: ""
+        val artist: String
+        val arr = trackName.split(Regex(" - ")).toTypedArray()
         if (arr.size > 1) {
-            Artist = arr[0]
-            TrackName = TrackName.replace("$Artist - ", "")
+            artist = arr[0]
+            trackName = trackName.replace("$artist - ", "")
         } else {
-            Artist = ""
+            artist = ""
         }
         t.setIsLocal()
-        t.setArtist(Artist)
-        t.setTitle(TrackName)
+        t.setArtist(artist)
+        t.setTitle(trackName)
         val menus = ModalBottomSheetDialogFragment.Builder()
-        menus.add(
-            OptionRequest(
-                FileLocalServerOption.play_item_audio,
-                getString(R.string.play),
-                R.drawable.play,
-                true
+            .add(
+                OptionRequest(
+                    FileLocalServerOption.play_item_audio,
+                    getString(R.string.play),
+                    R.drawable.play,
+                    true
+                )
             )
-        )
         if (MusicPlaybackController.canPlayAfterCurrent()) {
             menus.add(
                 OptionRequest(
@@ -471,146 +471,146 @@ class FileManagerRemoteFragment :
                 true
             )
         )
-        menus.add(
-            OptionRequest(
-                FileLocalServerOption.update_time_item,
-                getString(R.string.update_time),
-                R.drawable.ic_recent,
-                false
+            .add(
+                OptionRequest(
+                    FileLocalServerOption.update_time_item,
+                    getString(R.string.update_time),
+                    R.drawable.ic_recent,
+                    false
+                )
             )
-        )
-        menus.add(
-            OptionRequest(
-                FileLocalServerOption.edit_item,
-                getString(R.string.edit),
-                R.drawable.about_writed,
-                true
+            .add(
+                OptionRequest(
+                    FileLocalServerOption.edit_item,
+                    getString(R.string.edit),
+                    R.drawable.about_writed,
+                    true
+                )
             )
-        )
-        menus.add(
-            OptionRequest(
-                FileLocalServerOption.delete_item,
-                getString(R.string.delete),
-                R.drawable.ic_outline_delete,
-                false
+            .add(
+                OptionRequest(
+                    FileLocalServerOption.delete_item,
+                    getString(R.string.delete),
+                    R.drawable.ic_outline_delete,
+                    false
+                )
             )
-        )
-        menus.header(
-            audio.file_name,
-            R.drawable.song,
-            t.thumb_image
-        )
-        menus.columns(2)
-        menus.show(
-            childFragmentManager,
-            "audio_options", { _, option ->
-                notifyItemChanged(position)
-                when (option.id) {
-                    FileLocalServerOption.play_item_after_current_audio -> MusicPlaybackController.playAfterCurrent(
-                        t
-                    )
-
-                    FileLocalServerOption.save_item -> {
-                        presenter?.firePrepareDownload(position, t)
-                    }
-
-                    FileLocalServerOption.delete_item -> {
-                        MaterialAlertDialogBuilder(
-                            requireActivity()
+            .header(
+                audio.file_name,
+                R.drawable.song,
+                t.thumb_image
+            )
+            .columns(2)
+            .show(
+                childFragmentManager,
+                "audio_options", { _, option ->
+                    notifyItemChanged(position)
+                    when (option.id) {
+                        FileLocalServerOption.play_item_after_current_audio -> MusicPlaybackController.playAfterCurrent(
+                            t
                         )
-                            .setMessage(R.string.do_delete)
-                            .setTitle(R.string.confirmation)
-                            .setCancelable(true)
-                            .setPositiveButton(R.string.button_yes) { _, _ ->
-                                presenter?.fireDeleteFile(position, audio)
-                            }
-                            .setNegativeButton(R.string.button_cancel, null)
-                            .show()
-                    }
 
-                    FileLocalServerOption.update_time_item -> {
-                        presenter?.fireUpdateTime(audio)
-                    }
+                        FileLocalServerOption.save_item -> {
+                            presenter?.firePrepareDownload(position, t)
+                        }
 
-                    FileLocalServerOption.edit_item -> {
-                        presenter?.firePrepareEditFileName(audio)
-                    }
+                        FileLocalServerOption.delete_item -> {
+                            MaterialAlertDialogBuilder(
+                                requireActivity()
+                            )
+                                .setMessage(R.string.do_delete)
+                                .setTitle(R.string.confirmation)
+                                .setCancelable(true)
+                                .setPositiveButton(R.string.button_yes) { _, _ ->
+                                    presenter?.fireDeleteFile(position, audio)
+                                }
+                                .setNegativeButton(R.string.button_cancel, null)
+                                .show()
+                        }
 
-                    FileLocalServerOption.play_item_audio -> {
-                        presenter?.onClickFile(audio)
-                    }
+                        FileLocalServerOption.update_time_item -> {
+                            presenter?.fireUpdateTime(audio)
+                        }
 
-                    else -> {}
-                }
-            }, {
-                notifyItemChanged(position)
-            })
+                        FileLocalServerOption.edit_item -> {
+                            presenter?.firePrepareEditFileName(audio)
+                        }
+
+                        FileLocalServerOption.play_item_audio -> {
+                            presenter?.onClickFile(audio)
+                        }
+
+                        else -> {}
+                    }
+                }, {
+                    notifyItemChanged(position)
+                })
     }
 
     override fun doFileMenu(position: Int, file: FileRemote) {
-        val menus = ModalBottomSheetDialogFragment.Builder()
-        menus.add(
-            OptionRequest(
-                FileLocalServerOption.update_time_item,
-                getString(R.string.update_time),
-                R.drawable.ic_recent,
-                false
+        ModalBottomSheetDialogFragment.Builder()
+            .add(
+                OptionRequest(
+                    FileLocalServerOption.update_time_item,
+                    getString(R.string.update_time),
+                    R.drawable.ic_recent,
+                    false
+                )
             )
-        )
-        menus.add(
-            OptionRequest(
-                FileLocalServerOption.edit_item,
-                getString(R.string.edit),
-                R.drawable.about_writed,
-                true
+            .add(
+                OptionRequest(
+                    FileLocalServerOption.edit_item,
+                    getString(R.string.edit),
+                    R.drawable.about_writed,
+                    true
+                )
             )
-        )
-        menus.add(
-            OptionRequest(
-                FileLocalServerOption.delete_item,
-                getString(R.string.delete),
-                R.drawable.ic_outline_delete,
-                false
+            .add(
+                OptionRequest(
+                    FileLocalServerOption.delete_item,
+                    getString(R.string.delete),
+                    R.drawable.ic_outline_delete,
+                    false
+                )
             )
-        )
-        menus.header(
-            file.file_name,
-            R.drawable.file,
-            file.preview_url
-        )
-        menus.columns(2)
-        menus.show(
-            childFragmentManager,
-            "file_options", { _, option ->
-                notifyItemChanged(position)
-                when (option.id) {
-                    FileLocalServerOption.delete_item -> {
-                        MaterialAlertDialogBuilder(
-                            requireActivity()
-                        )
-                            .setMessage(R.string.do_delete)
-                            .setTitle(R.string.confirmation)
-                            .setCancelable(true)
-                            .setPositiveButton(R.string.button_yes) { _, _ ->
-                                presenter?.fireDeleteFile(position, file)
-                            }
-                            .setNegativeButton(R.string.button_cancel, null)
-                            .show()
-                    }
+            .header(
+                file.file_name,
+                R.drawable.file,
+                file.preview_url
+            )
+            .columns(2)
+            .show(
+                childFragmentManager,
+                "file_options", { _, option ->
+                    notifyItemChanged(position)
+                    when (option.id) {
+                        FileLocalServerOption.delete_item -> {
+                            MaterialAlertDialogBuilder(
+                                requireActivity()
+                            )
+                                .setMessage(R.string.do_delete)
+                                .setTitle(R.string.confirmation)
+                                .setCancelable(true)
+                                .setPositiveButton(R.string.button_yes) { _, _ ->
+                                    presenter?.fireDeleteFile(position, file)
+                                }
+                                .setNegativeButton(R.string.button_cancel, null)
+                                .show()
+                        }
 
-                    FileLocalServerOption.update_time_item -> {
-                        presenter?.fireUpdateTime(file)
-                    }
+                        FileLocalServerOption.update_time_item -> {
+                            presenter?.fireUpdateTime(file)
+                        }
 
-                    FileLocalServerOption.edit_item -> {
-                        presenter?.firePrepareEditFileName(file)
-                    }
+                        FileLocalServerOption.edit_item -> {
+                            presenter?.firePrepareEditFileName(file)
+                        }
 
-                    else -> {}
-                }
-            }, {
-                notifyItemChanged(position)
-            })
+                        else -> {}
+                    }
+                }, {
+                    notifyItemChanged(position)
+                })
     }
 
     override fun onServiceBindEvent(@PlayerStatus status: Int) {

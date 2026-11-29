@@ -28,7 +28,7 @@ internal class PopupMenuAdapter(
 
     init {
         setHasStableIds(false)
-        for ((_, items) in sections)
+        for ([_, items] in sections)
             for (item in items)
                 if (item is MaterialPopupMenu.PopupMenuCustomItem)
                     customItems.add(item)

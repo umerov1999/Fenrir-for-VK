@@ -382,18 +382,18 @@ class VideosFragment : BaseMvpFragment<VideosListPresenter, IVideosListView>(), 
         video: Video
     ) {
         val menus = ModalBottomSheetDialogFragment.Builder()
-        menus.add(
-            OptionRequest(
-                -1,
-                if (Settings.get()
-                        .main().isDo_auto_play_video
-                ) getString(R.string.open) else getString(R.string.play),
-                if (Settings.get()
-                        .main().isDo_auto_play_video
-                ) R.drawable.arrow_right_bold else R.drawable.play,
-                false
+            .add(
+                OptionRequest(
+                    -1,
+                    if (Settings.get()
+                            .main().isDo_auto_play_video
+                    ) getString(R.string.open) else getString(R.string.play),
+                    if (Settings.get()
+                            .main().isDo_auto_play_video
+                    ) R.drawable.arrow_right_bold else R.drawable.play,
+                    false
+                )
             )
-        )
         if (!isMy) {
             if (video.isCanAdd) {
                 menus.add(
@@ -433,94 +433,101 @@ class VideosFragment : BaseMvpFragment<VideosListPresenter, IVideosListView>(), 
                 false
             )
         )
-        menus.add(
-            OptionRequest(
-                4,
-                getString(R.string.share),
-                R.drawable.share,
-                true
+            .add(
+                OptionRequest(
+                    4,
+                    getString(R.string.share),
+                    R.drawable.share,
+                    true
+                )
             )
-        )
-        menus.add(
-            OptionRequest(
-                5,
-                getString(R.string.author),
-                R.drawable.person,
-                true
+            .add(
+                OptionRequest(
+                    5,
+                    getString(R.string.author),
+                    R.drawable.person,
+                    true
+                )
             )
-        )
-        menus.add(
-            OptionRequest(
-                6,
-                getString(R.string.videos_albums),
-                R.drawable.album_photo,
-                true
+            .add(
+                OptionRequest(
+                    6,
+                    getString(R.string.videos_albums),
+                    R.drawable.album_photo,
+                    true
+                )
             )
-        )
-        menus.header(video.title, R.drawable.video, video.image)
-        menus.columns(2)
-        menus.show(
-            childFragmentManager,
-            "video_options"
-        ) { _, option ->
-            when (option.id) {
-                -1 -> {
-                    if (Settings.get().main().isDo_auto_play_video) {
-                        showVideoPreview(accountId, video)
-                    } else {
-                        presenter?.fireVideoPlay(video)
+            .header(video.title, R.drawable.video, video.image)
+            .columns(2)
+            .show(
+                childFragmentManager,
+                "video_options"
+            ) { _, option ->
+                when (option.id) {
+                    -1 -> {
+                        if (Settings.get().main().isDo_auto_play_video) {
+                            showVideoPreview(accountId, video)
+                        } else {
+                            presenter?.fireVideoPlay(video)
+                        }
+                    }
+
+                    3 -> {
+                        val clipboard =
+                            requireActivity().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager?
+                        val clip = ClipData.newPlainText(
+                            getString(R.string.link),
+                            "https://${
+                                Settings.get().main().domain
+                            }/video" + video.ownerId + "_" + video.id
+                        )
+                        clipboard?.setPrimaryClip(clip)
+                        customToast?.showToast(R.string.copied_url)
+                    }
+
+                    5 -> {
+                        getOwnerWallPlace(accountId, video.ownerId, null).tryOpenWith(
+                            requireActivity()
+                        )
+                    }
+
+                    6 -> {
+                        getAlbumsByVideoPlace(
+                            accountId,
+                            ownerId,
+                            video.ownerId,
+                            video.id
+                        ).tryOpenWith(
+                            requireActivity()
+                        )
+                    }
+
+                    1 -> {
+                        MaterialAlertDialogBuilder(requireActivity())
+                            .setTitle(R.string.remove_confirm)
+                            .setMessage(R.string.video_remove_confirm_message)
+                            .setPositiveButton(R.string.button_yes) { _, _ ->
+                                presenter?.fireVideoOption(
+                                    1,
+                                    video,
+                                    position,
+                                    requireActivity()
+                                )
+                            }
+                            .setNegativeButton(R.string.cancel, null)
+                            .show()
+                    }
+
+                    else -> {
+                        presenter?.fireVideoOption(
+                            option.id,
+                            video,
+                            position,
+                            requireActivity()
+                        )
                     }
                 }
-
-                3 -> {
-                    val clipboard =
-                        requireActivity().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager?
-                    val clip = ClipData.newPlainText(
-                        getString(R.string.link),
-                        "https://${
-                            Settings.get().main().domain
-                        }/video" + video.ownerId + "_" + video.id
-                    )
-                    clipboard?.setPrimaryClip(clip)
-                    customToast?.showToast(R.string.copied_url)
-                }
-
-                5 -> {
-                    getOwnerWallPlace(accountId, video.ownerId, null).tryOpenWith(requireActivity())
-                }
-
-                6 -> {
-                    getAlbumsByVideoPlace(accountId, ownerId, video.ownerId, video.id).tryOpenWith(
-                        requireActivity()
-                    )
-                }
-
-                1 -> {
-                    MaterialAlertDialogBuilder(requireActivity())
-                        .setTitle(R.string.remove_confirm)
-                        .setMessage(R.string.video_remove_confirm_message)
-                        .setPositiveButton(R.string.button_yes) { _, _ ->
-                            presenter?.fireVideoOption(
-                                1,
-                                video,
-                                position,
-                                requireActivity()
-                            )
-                        }
-                        .setNegativeButton(R.string.cancel, null)
-                        .show()
-                }
-
-                else -> {
-                    presenter?.fireVideoOption(
-                        option.id,
-                        video,
-                        position,
-                        requireActivity()
-                    )
-                }
             }
-        }
     }
 
     override fun displayShareDialog(accountId: Long, video: Video, canPostToMyWall: Boolean) {

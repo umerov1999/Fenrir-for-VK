@@ -71,7 +71,7 @@ class CatalogV2SectionPresenter(
     fun getAudioPos(dt: MutableList<AbsModel>?, audio: Audio?): Int {
         val op = dt ?: pages
         if (op.isNotEmpty() && audio != null) {
-            for ((pos, i) in op.withIndex()) {
+            for ([pos, i] in op.withIndex()) {
                 if (i.getModelType() == AbsModelType.MODEL_CATALOG_V2_BLOCK) {
                     val u = i as CatalogV2Block
                     if (u.items.isNullOrEmpty()) {

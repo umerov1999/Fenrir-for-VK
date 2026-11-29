@@ -772,30 +772,30 @@ open class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks, OnSect
                         return@setNavigationOnClickListener
                     }
                     val menus = ModalBottomSheetDialogFragment.Builder()
-                    menus.add(
-                        OptionRequest(
-                            0,
-                            getString(R.string.set_offline),
-                            R.drawable.offline,
-                            true
+                        .add(
+                            OptionRequest(
+                                0,
+                                getString(R.string.set_offline),
+                                R.drawable.offline,
+                                true
+                            )
                         )
-                    )
-                    menus.add(
-                        OptionRequest(
-                            1,
-                            getString(R.string.open_clipboard_url),
-                            R.drawable.web,
-                            false
+                        .add(
+                            OptionRequest(
+                                1,
+                                getString(R.string.open_clipboard_url),
+                                R.drawable.web,
+                                false
+                            )
                         )
-                    )
-                    menus.add(
-                        OptionRequest(
-                            2,
-                            getString(R.string.settings),
-                            R.drawable.preferences,
-                            true
+                        .add(
+                            OptionRequest(
+                                2,
+                                getString(R.string.settings),
+                                R.drawable.preferences,
+                                true
+                            )
                         )
-                    )
                     if (FenrirNative.isNativeLoaded) {
                         menus.add(
                             OptionRequest(
@@ -989,17 +989,17 @@ open class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks, OnSect
                         )
                         for (i in uris) {
                             val track = UploadUtils.findFileName(this, i) ?: return false
-                            var TrackName = track.replace(".mp3", "")
-                            var Artist = ""
-                            val arr = TrackName.split(Regex(" - ")).toTypedArray()
+                            var trackName = track.replace(".mp3", "")
+                            var artist = ""
+                            val arr = trackName.split(Regex(" - ")).toTypedArray()
                             if (arr.size > 1) {
-                                Artist = arr[0]
-                                TrackName = TrackName.replace("$Artist - ", "")
+                                artist = arr[0]
+                                trackName = trackName.replace("$artist - ", "")
                             }
                             val tmp = Audio().setIsLocal().setThumb_image_big(
                                 "share_$i"
                             ).setThumb_image_little("share_$i").setUrl(i.toString())
-                                .setOwnerId(mAccountId).setArtist(Artist).setTitle(TrackName)
+                                .setOwnerId(mAccountId).setArtist(artist).setTitle(trackName)
                                 .setId(i.toString().hashCode())
                             playlist.add(tmp)
                         }
@@ -1037,19 +1037,19 @@ open class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks, OnSect
                     )
                 ) {
                     val track = UploadUtils.findFileName(this, data) ?: return false
-                    var TrackName = track.replace(".mp3", "")
-                    var Artist = ""
-                    val arr = TrackName.split(Regex(" - ")).toTypedArray()
+                    var trackName = track.replace(".mp3", "")
+                    var artist = ""
+                    val arr = trackName.split(Regex(" - ")).toTypedArray()
                     if (arr.size > 1) {
-                        Artist = arr[0]
-                        TrackName = TrackName.replace("$Artist - ", "")
+                        artist = arr[0]
+                        trackName = trackName.replace("$artist - ", "")
                     }
                     val tmp =
                         Audio().setIsLocal().setThumb_image_big("share_$data")
                             .setThumb_image_little(
                                 "share_$data"
-                            ).setUrl(data.toString()).setOwnerId(mAccountId).setArtist(Artist)
-                            .setTitle(TrackName).setId(data.toString().hashCode())
+                            ).setUrl(data.toString()).setOwnerId(mAccountId).setArtist(artist)
+                            .setTitle(trackName).setId(data.toString().hashCode())
                     startForPlayList(this, ArrayList(listOf(tmp)), 0)
                     PlaceFactory.getPlayerPlace(mAccountId).tryOpenWith(this)
                     return false

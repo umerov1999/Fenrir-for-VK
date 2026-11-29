@@ -19,6 +19,7 @@ import dev.ragnarok.filegallery.activity.ActivityUtils.supportToolbarFor
 import dev.ragnarok.filegallery.fragment.base.BaseMvpFragment
 import dev.ragnarok.filegallery.listener.OnSectionResumeCallback
 import dev.ragnarok.filegallery.media.music.MusicPlaybackService
+import dev.ragnarok.filegallery.media.music.PlayerStatus
 import dev.ragnarok.filegallery.model.Audio
 import dev.ragnarok.filegallery.model.FileType
 import dev.ragnarok.filegallery.model.SectionItem
@@ -169,6 +170,10 @@ class TagDirFragment : BaseMvpFragment<TagDirPresenter, ITagDirView>(), ITagDirV
 
     override fun onRemove(position: Int, item: TagDir) {
         presenter?.deleteTagDir(position, item)
+    }
+
+    override fun onServiceBindEvent(@PlayerStatus status: Int) {
+        mAdapter?.onServiceBindEvent(status)
     }
 
     companion object {

@@ -347,7 +347,7 @@ class UserWallPresenter(
         val currentAvatarOwner_id = details.photoId?.ownerId
         var sel = 0
         if (currentAvatarPhotoId != null && currentAvatarOwner_id != null) {
-            for ((ut, i) in photos.withIndex()) {
+            for ([ut, i] in photos.withIndex()) {
                 if (i.ownerId == currentAvatarOwner_id && i.getObjectId() == currentAvatarPhotoId) {
                     sel = ut
                     break

@@ -31,7 +31,7 @@ class LocalAudioAlbumsAdapter(
 
     fun getFirstWithCurrentId(): Int {
         var ret = 0
-        for ((iter, i) in data.withIndex()) {
+        for ([iter, i] in data.withIndex()) {
             if (i.id == currentId) {
                 ret = iter
                 break

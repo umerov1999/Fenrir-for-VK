@@ -198,16 +198,16 @@ class PhotoAllCommentFragment :
 
     override fun populateCommentContextMenu(comment: Comment) {
         val menus = ModalBottomSheetDialogFragment.Builder()
-        menus.header(comment.fullAuthorName, R.drawable.comment, comment.maxAuthorAvaUrl)
-        menus.columns(2)
-        menus.add(
-            OptionRequest(
-                CommentsPhotoOption.go_to_photo_item_comment,
-                getString(R.string.photo),
-                R.drawable.dir_photo,
-                true
+            .header(comment.fullAuthorName, R.drawable.comment, comment.maxAuthorAvaUrl)
+            .columns(2)
+            .add(
+                OptionRequest(
+                    CommentsPhotoOption.go_to_photo_item_comment,
+                    getString(R.string.photo),
+                    R.drawable.dir_photo,
+                    true
+                )
             )
-        )
         if (comment.text.nonNullNoEmpty()) {
             menus.add(
                 OptionRequest(
@@ -253,58 +253,58 @@ class PhotoAllCommentFragment :
                 false
             )
         )
-        menus.add(
-            OptionRequest(
-                CommentsPhotoOption.send_to_friend_item_comment,
-                getString(R.string.send_to_friend),
-                R.drawable.friends,
-                false
+            .add(
+                OptionRequest(
+                    CommentsPhotoOption.send_to_friend_item_comment,
+                    getString(R.string.send_to_friend),
+                    R.drawable.friends,
+                    false
+                )
             )
-        )
-        menus.show(
-            childFragmentManager,
-            "comments_photo_options"
-        ) { _, option ->
-            when (option.id) {
-                CommentsPhotoOption.go_to_photo_item_comment ->
-                    presenter?.fireGoPhotoClick(
+            .show(
+                childFragmentManager,
+                "comments_photo_options"
+            ) { _, option ->
+                when (option.id) {
+                    CommentsPhotoOption.go_to_photo_item_comment ->
+                        presenter?.fireGoPhotoClick(
+                            comment
+                        )
+
+                    CommentsPhotoOption.copy_item_comment -> {
+                        val clipboard = requireActivity()
+                            .getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager?
+                        val clip = ClipData.newPlainText("comment", comment.text)
+                        clipboard?.setPrimaryClip(clip)
+                        customToast?.setDuration(Toast.LENGTH_LONG)
+                            ?.showToast(R.string.copied_to_clipboard)
+                    }
+
+                    CommentsPhotoOption.report_item_comment -> presenter?.fireReport(
+                        comment,
+                        requireActivity()
+                    )
+
+                    CommentsPhotoOption.like_item_comment -> presenter?.fireCommentLikeClick(
+                        comment,
+                        true
+                    )
+
+                    CommentsPhotoOption.dislike_item_comment -> presenter?.fireCommentLikeClick(
+                        comment,
+                        false
+                    )
+
+                    CommentsPhotoOption.who_like_item_comment -> presenter?.fireWhoLikesClick(
                         comment
                     )
 
-                CommentsPhotoOption.copy_item_comment -> {
-                    val clipboard = requireActivity()
-                        .getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager?
-                    val clip = ClipData.newPlainText("comment", comment.text)
-                    clipboard?.setPrimaryClip(clip)
-                    customToast?.setDuration(Toast.LENGTH_LONG)
-                        ?.showToast(R.string.copied_to_clipboard)
+                    CommentsPhotoOption.send_to_friend_item_comment -> presenter?.fireReplyToChat(
+                        comment,
+                        requireActivity()
+                    )
                 }
-
-                CommentsPhotoOption.report_item_comment -> presenter?.fireReport(
-                    comment,
-                    requireActivity()
-                )
-
-                CommentsPhotoOption.like_item_comment -> presenter?.fireCommentLikeClick(
-                    comment,
-                    true
-                )
-
-                CommentsPhotoOption.dislike_item_comment -> presenter?.fireCommentLikeClick(
-                    comment,
-                    false
-                )
-
-                CommentsPhotoOption.who_like_item_comment -> presenter?.fireWhoLikesClick(
-                    comment
-                )
-
-                CommentsPhotoOption.send_to_friend_item_comment -> presenter?.fireReplyToChat(
-                    comment,
-                    requireActivity()
-                )
             }
-        }
     }
 
     override fun onHashTagClicked(hashTag: String) {

@@ -75,7 +75,7 @@ class FeedFragment : PlaceSupportMvpFragment<FeedPresenter, IFeedView>(), IFeedV
         val s = presenter?.configureMenu()
         s.nonNullNoEmpty {
             menu.addSubMenu(R.string.sections).let { vv ->
-                for ((p, i) in s.orEmpty().withIndex()) {
+                for ([p, i] in s.orEmpty().withIndex()) {
                     vv.add(
                         if (i.isCustom) i.getTitle(requireActivity()) else "#" + i.getTitle(
                             requireActivity()

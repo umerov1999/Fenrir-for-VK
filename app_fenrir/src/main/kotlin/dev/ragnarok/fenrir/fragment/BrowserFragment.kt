@@ -191,46 +191,46 @@ class BrowserFragment : BaseFragment(), MenuProvider, BackPressCallback,
                 true
             )
         )
-        menus.show(
-            childFragmentManager,
-            "left_options"
-        ) { _, option ->
-            if (option.id == 0) {
-                val urlObj = URL(imageUrl)
-                val urlPath: String = urlObj.path
-                var fileName = urlPath.substring(urlPath.lastIndexOf('/') + 1)
-                if (fileName.lastIndexOf('.') != -1) {
-                    fileName = fileName.take(fileName.lastIndexOf('.'))
-                }
+            .show(
+                childFragmentManager,
+                "left_options"
+            ) { _, option ->
+                if (option.id == 0) {
+                    val urlObj = URL(imageUrl)
+                    val urlPath: String = urlObj.path
+                    var fileName = urlPath.substring(urlPath.lastIndexOf('/') + 1)
+                    if (fileName.lastIndexOf('.') != -1) {
+                        fileName = fileName.take(fileName.lastIndexOf('.'))
+                    }
 
-                if (owner == null || typeRes.isEmpty()) {
-                    return@show
-                }
-                typeRes += ("_$fileName")
-                val dir = File(Settings.get().main().photoDir)
-                if (!dir.isDirectory) {
-                    val created = dir.mkdirs()
-                    if (!created) {
-                        CustomToast.createCustomToast(requireActivity(), view)
-                            ?.showToastError("Can't create directory $dir")
+                    if (owner == null || typeRes.isEmpty()) {
                         return@show
                     }
-                } else dir.setLastModified(System.currentTimeMillis())
-                downloadResult(
-                    DownloadWorkUtils.makeLegalFilename(
-                        (DownloadWorkUtils.fixStart(owner) ?: typeRes),
-                        null
-                    ), dir, imageUrl, typeRes
-                )
-            } else if (option.id == 1) {
-                val clipboard =
-                    requireActivity().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager?
-                val clip = ClipData.newPlainText("response", imageUrl)
-                clipboard?.setPrimaryClip(clip)
-                CustomToast.createCustomToast(requireActivity(), view)
-                    ?.showToast(R.string.copied_to_clipboard)
+                    typeRes += ("_$fileName")
+                    val dir = File(Settings.get().main().photoDir)
+                    if (!dir.isDirectory) {
+                        val created = dir.mkdirs()
+                        if (!created) {
+                            CustomToast.createCustomToast(requireActivity(), view)
+                                ?.showToastError("Can't create directory $dir")
+                            return@show
+                        }
+                    } else dir.setLastModified(System.currentTimeMillis())
+                    downloadResult(
+                        DownloadWorkUtils.makeLegalFilename(
+                            (DownloadWorkUtils.fixStart(owner) ?: typeRes),
+                            null
+                        ), dir, imageUrl, typeRes
+                    )
+                } else if (option.id == 1) {
+                    val clipboard =
+                        requireActivity().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager?
+                    val clip = ClipData.newPlainText("response", imageUrl)
+                    clipboard?.setPrimaryClip(clip)
+                    CustomToast.createCustomToast(requireActivity(), view)
+                        ?.showToast(R.string.copied_to_clipboard)
+                }
             }
-        }
     }
 
     override

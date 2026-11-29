@@ -37,7 +37,7 @@ internal class StickersStorage(base: AppStorages) : AbsStorage(base), IStickersS
             db.transaction {
                 val whereDel = StickerSetsColumns.ACCOUNT_ID + " = ?"
                 db.delete(StickerSetsColumns.TABLENAME, whereDel, arrayOf(accountId.toString()))
-                for ((i, entity) in sets.withIndex()) {
+                for ([i, entity] in sets.withIndex()) {
                     db.insert(StickerSetsColumns.TABLENAME, null, createCv(accountId, entity, i))
                 }
             }
@@ -60,7 +60,7 @@ internal class StickersStorage(base: AppStorages) : AbsStorage(base), IStickersS
                     whereDel,
                     arrayOf(accountId.toString())
                 )
-                for ((i, entity) in sets.withIndex()) {
+                for ([i, entity] in sets.withIndex()) {
                     db.insert(
                         StickerSetsCustomColumns.TABLENAME,
                         null,
@@ -116,7 +116,7 @@ internal class StickersStorage(base: AppStorages) : AbsStorage(base), IStickersS
                         arrayOf(accountId.toString())
                     )
                 }
-                for ((id, entity) in sets.withIndex()) {
+                for ([id, entity] in sets.withIndex()) {
                     db.insert(
                         StickersKeywordsColumns.TABLENAME,
                         null,

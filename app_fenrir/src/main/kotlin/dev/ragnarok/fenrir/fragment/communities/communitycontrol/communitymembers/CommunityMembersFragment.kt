@@ -226,18 +226,18 @@ class CommunityMembersFragment :
             )
         }
         menus.columns(1)
-        menus.show(
-            childFragmentManager,
-            "community_members_options"
-        ) { _, option ->
-            when (option.id) {
-                1 -> presenter?.fireFilter(null)
-                2 -> presenter?.fireFilter("friends")
-                3 -> presenter?.fireFilter("unsure")
-                4 -> presenter?.fireFilter("donut")
-                5 -> presenter?.fireFilter("managers")
+            .show(
+                childFragmentManager,
+                "community_members_options"
+            ) { _, option ->
+                when (option.id) {
+                    1 -> presenter?.fireFilter(null)
+                    2 -> presenter?.fireFilter("friends")
+                    3 -> presenter?.fireFilter("unsure")
+                    4 -> presenter?.fireFilter("donut")
+                    5 -> presenter?.fireFilter("managers")
+                }
             }
-        }
     }
 
     override fun getPresenterFactory(saveInstanceState: Bundle?) = CommunityMembersPresenter(

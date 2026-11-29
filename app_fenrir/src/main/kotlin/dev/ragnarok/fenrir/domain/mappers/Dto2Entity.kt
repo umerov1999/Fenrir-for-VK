@@ -1107,7 +1107,6 @@ object Dto2Entity {
             .setTitle(dto.title)
             .setDuration(dto.duration)
             .setUrl(dto.url)
-            .setLyricsId(dto.lyrics_id)
             .setDate(dto.date)
             .setAlbumId(dto.album_id)
             .setAlbum_owner_id(dto.album_owner_id)

@@ -154,7 +154,6 @@ class AudiosAdapter(
                 viewHolder.time.text = AppTextUtils.getDurationString(audio.duration)
             }
         }
-        viewHolder.lyric.visibility = if (audio.lyricsId != 0) View.VISIBLE else View.GONE
         viewHolder.isSelectedView.visibility = if (audio.isSelected) View.VISIBLE else View.GONE
         if (audio.isSelected) {
             when {
@@ -301,7 +300,6 @@ class AudiosAdapter(
         val visual: ThorVGLottieView = itemView.findViewById(R.id.item_audio_visual)
         val time: TextView = itemView.findViewById(R.id.item_audio_time)
         val saved: ImageView = itemView.findViewById(R.id.saved)
-        val lyric: ImageView = itemView.findViewById(R.id.lyric)
         val my: ImageView = itemView.findViewById(R.id.my)
         val quality: ImageView = itemView.findViewById(R.id.quality)
         val trackOption: View = itemView.findViewById(R.id.track_option)

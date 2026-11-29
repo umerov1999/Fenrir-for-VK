@@ -115,7 +115,7 @@ internal class RealtimeMessagesProcessor : IRealtimeMessagesProcessor {
     }
 
     override fun isNotificationIntercepted(accountId: Long, peerId: Long): Boolean {
-        for ((_, value) in notificationsInterceptors) {
+        for ([_, value] in notificationsInterceptors) {
             if (value.first == accountId && value.second == peerId) {
                 return false
             }
@@ -225,7 +225,7 @@ internal class RealtimeMessagesProcessor : IRealtimeMessagesProcessor {
             }
         var completable = emptyTaskFlow()
         if (needGetFromNet.nonNullNoEmpty()) {
-            for ((key, values) in needGetFromNet) {
+            for ([key, values] in needGetFromNet) {
                 completable = completable.andThen(
                     networker.vkDefault(result.accountId)
                         .messages()

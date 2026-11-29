@@ -26,57 +26,57 @@ class LinkSpan(
             LinkHelper.openUrl(context as Activity, Settings.get().accounts().current, link)
             return
         }
-        val menus = ModalBottomSheetDialogFragment.Builder()
-        menus.add(
-            OptionRequest(
-                0,
-                context.getString(
-                    if (link.contains("tel:")) {
-                        R.string.call
-                    } else {
-                        R.string.open
+        ModalBottomSheetDialogFragment.Builder()
+            .add(
+                OptionRequest(
+                    0,
+                    context.getString(
+                        if (link.contains("tel:")) {
+                            R.string.call
+                        } else {
+                            R.string.open
+                        }
+                    ),
+                    R.drawable.web,
+                    true
+                )
+            )
+            .add(
+                OptionRequest(
+                    1,
+                    context.getString(R.string.copy_simple),
+                    R.drawable.content_copy,
+                    true
+                )
+            )
+            .show(
+                (context as FragmentActivity).supportFragmentManager,
+                "left_options"
+            ) { _, option ->
+                when (option.id) {
+                    0 -> {
+                        LinkHelper.openUrl(
+                            context as Activity,
+                            Settings.get().accounts().current,
+                            link
+                        )
                     }
-                ),
-                R.drawable.web,
-                true
-            )
-        )
-        menus.add(
-            OptionRequest(
-                1,
-                context.getString(R.string.copy_simple),
-                R.drawable.content_copy,
-                true
-            )
-        )
-        menus.show(
-            (context as FragmentActivity).supportFragmentManager,
-            "left_options"
-        ) { _, option ->
-            when (option.id) {
-                0 -> {
-                    LinkHelper.openUrl(
-                        context as Activity,
-                        Settings.get().accounts().current,
-                        link
-                    )
-                }
 
-                1 -> {
-                    val clipboard =
-                        context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager?
-                    var tmpLink = link
-                    if (tmpLink.contains("tel:")) {
-                        tmpLink = tmpLink.replace("tel:", "")
-                    } else if (tmpLink.contains("mailto:")) {
-                        tmpLink = tmpLink.replace("mailto:", "")
+                    1 -> {
+                        val clipboard =
+                            context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager?
+                        var tmpLink = link
+                        if (tmpLink.contains("tel:")) {
+                            tmpLink = tmpLink.replace("tel:", "")
+                        } else if (tmpLink.contains("mailto:")) {
+                            tmpLink = tmpLink.replace("mailto:", "")
+                        }
+                        val clip = ClipData.newPlainText("response", tmpLink)
+                        clipboard?.setPrimaryClip(clip)
+                        createCustomToast(context, null)?.showToast(R.string.copied_to_clipboard)
                     }
-                    val clip = ClipData.newPlainText("response", tmpLink)
-                    clipboard?.setPrimaryClip(clip)
-                    createCustomToast(context, null)?.showToast(R.string.copied_to_clipboard)
                 }
             }
-        }
     }
 
     override fun updateDrawState(textPaint: TextPaint) {

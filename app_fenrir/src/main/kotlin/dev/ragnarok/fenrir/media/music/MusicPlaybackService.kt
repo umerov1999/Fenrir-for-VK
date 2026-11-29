@@ -596,7 +596,7 @@ class MusicPlaybackService : MediaSessionService() {
             get() {
                 if (exoplayer.shuffleModeEnabled) {
                     val s = getShuffleOrderIndexes()
-                    for ((i, element) in s.withIndex()) {
+                    for ([i, element] in s.withIndex()) {
                         if (element == exoplayer.currentMediaItemIndex) {
                             return i
                         }

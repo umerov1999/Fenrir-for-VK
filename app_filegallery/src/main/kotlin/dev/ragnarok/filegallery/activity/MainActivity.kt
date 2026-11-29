@@ -326,36 +326,36 @@ class MainActivity : AppCompatActivity(), OnSectionResumeCallback, PlaceProvider
                         false
                     )
                 )
-                menus.show(
-                    supportFragmentManager,
-                    "left_options"
-                ) { _, option ->
-                    when (option.id) {
-                        0 -> {
-                            if (Settings.get().main()
-                                    .nightMode == AppCompatDelegate.MODE_NIGHT_YES || Settings.get()
-                                    .main()
-                                    .nightMode == AppCompatDelegate.MODE_NIGHT_AUTO_BATTERY || Settings.get()
-                                    .main()
-                                    .nightMode == AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-                            ) {
-                                Settings.get().main()
-                                    .switchNightMode(AppCompatDelegate.MODE_NIGHT_NO)
-                                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
-                            } else {
-                                Settings.get().main()
-                                    .switchNightMode(AppCompatDelegate.MODE_NIGHT_YES)
-                                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
+                    .show(
+                        supportFragmentManager,
+                        "left_options"
+                    ) { _, option ->
+                        when (option.id) {
+                            0 -> {
+                                if (Settings.get().main()
+                                        .nightMode == AppCompatDelegate.MODE_NIGHT_YES || Settings.get()
+                                        .main()
+                                        .nightMode == AppCompatDelegate.MODE_NIGHT_AUTO_BATTERY || Settings.get()
+                                        .main()
+                                        .nightMode == AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+                                ) {
+                                    Settings.get().main()
+                                        .switchNightMode(AppCompatDelegate.MODE_NIGHT_NO)
+                                    AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
+                                } else {
+                                    Settings.get().main()
+                                        .switchNightMode(AppCompatDelegate.MODE_NIGHT_YES)
+                                    AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
+                                }
+                            }
+
+                            1 if FenrirNative.isNativeLoaded -> {
+                                val intent =
+                                    Intent(this@MainActivity, CameraScanActivity::class.java)
+                                requestQRScan.launch(intent)
                             }
                         }
-
-                        1 if FenrirNative.isNativeLoaded -> {
-                            val intent =
-                                Intent(this@MainActivity, CameraScanActivity::class.java)
-                            requestQRScan.launch(intent)
-                        }
                     }
-                }
             }
         }
     }

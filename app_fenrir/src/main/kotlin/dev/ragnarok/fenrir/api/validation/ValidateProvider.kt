@@ -43,11 +43,11 @@ class ValidateProvider(private val app: Context) :
     override fun lookupState(url: String): Boolean {
         val iterator: MutableIterator<Map.Entry<String, Entry>> = entryMap.entries.iterator()
         while (iterator.hasNext()) {
-            val (lookupsid, lookupEntry) = iterator.next()
+            val [lookupSid, lookupEntry] = iterator.next()
             if (System.currentTimeMillis() - lookupEntry.lastActivityTime > MAX_WAIT_DELAY) {
                 iterator.remove()
             } else {
-                waitingNotifier.myEmit(lookupsid)
+                waitingNotifier.myEmit(lookupSid)
             }
         }
         val entry = entryMap[url] ?: throw OutOfDateException()

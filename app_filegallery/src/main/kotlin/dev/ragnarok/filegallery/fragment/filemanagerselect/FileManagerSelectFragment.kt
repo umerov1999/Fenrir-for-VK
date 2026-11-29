@@ -165,11 +165,11 @@ class FileManagerSelectFragment :
             }
 
             val menus = ModalBottomSheetDialogFragment.Builder()
-            menus.header(
-                getString(R.string.select_storage),
-                R.drawable.check, null
-            )
-            menus.columns(1)
+                .header(
+                    getString(R.string.select_storage),
+                    R.drawable.check, null
+                )
+                .columns(1)
 
             val storageManager =
                 requireActivity().getSystemService(Context.STORAGE_SERVICE) as? StorageManager

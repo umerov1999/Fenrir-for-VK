@@ -195,19 +195,19 @@ class FileManagerRemotePresenter : RxSupportPresenter<IFileManagerRemoteView>() 
                 audio.setThumb_image(i.preview_url)
                 audio.setDuration(i.size.toInt())
 
-                var TrackName: String =
+                var trackName: String =
                     i.file_name?.replace(".mp3", "") ?: ""
-                val Artist: String
-                val arr = TrackName.split(Regex(" - ")).toTypedArray()
+                val artist: String
+                val arr = trackName.split(Regex(" - ")).toTypedArray()
                 if (arr.size > 1) {
-                    Artist = arr[0]
-                    TrackName = TrackName.replace("$Artist - ", "")
+                    artist = arr[0]
+                    trackName = trackName.replace("$artist - ", "")
                 } else {
-                    Artist = ""
+                    artist = ""
                 }
                 audio.setIsLocal()
-                audio.setArtist(Artist)
-                audio.setTitle(TrackName)
+                audio.setArtist(artist)
+                audio.setTitle(trackName)
 
                 mAudios.add(audio)
                 o++

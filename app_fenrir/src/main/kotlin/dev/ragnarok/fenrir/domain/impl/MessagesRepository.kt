@@ -1538,7 +1538,7 @@ class MessagesRepository(
             .flatMapConcat { ndtos ->
                 val dtos: List<VKApiReactionAsset> = listEmptyIfNull(ndtos.assets)
                 val sendable = ndtos.reaction_ids.orEmpty()
-                for ((index, dto) in dtos.withIndex()) {
+                for ([index, dto] in dtos.withIndex()) {
                     // Without reaction_ids keep the old behaviour: every asset is selectable.
                     dto.position =
                         if (sendable.isEmpty()) index else sendable.indexOf(dto.reaction_id)

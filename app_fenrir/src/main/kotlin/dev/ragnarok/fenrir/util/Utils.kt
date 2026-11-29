@@ -1531,7 +1531,7 @@ object Utils {
             return emptyList()
         }
         val ret = ArrayList<T>(list)
-        for ((counter, i) in (dataContainer.size - 1 downTo 0).withIndex()) {
+        for ([counter, i] in (dataContainer.size - 1 downTo 0).withIndex()) {
             if (counter >= count) {
                 break
             }

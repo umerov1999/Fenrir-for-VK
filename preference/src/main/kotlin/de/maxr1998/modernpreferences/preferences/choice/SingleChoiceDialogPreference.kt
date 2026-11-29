@@ -44,23 +44,22 @@ class SingleChoiceDialogPreference(
 
     fun persistSelection(sel: SelectionItem?) {
         currentSelection = sel
-        currentSelection?.let { (key1, _, _, _, _, _) ->
+        currentSelection?.let {
             if (selectionBeforeChangeListener?.onSelectionBeforeChange(
                     this,
-                    key1
+                    it.key
                 ) != false
             ) {
-                commitString(key1)
+                commitString(it.key)
                 requestRebind()
-                selectionAfterChangeListener?.onSelectionAfterChange(this, key1)
+                selectionAfterChangeListener?.onSelectionAfterChange(this, it.key)
             }
         }
     }
 
     override fun resetSelection() {
         val persisted = getString() ?: initialSelection
-        currentSelection =
-            persisted?.let { items.find { (key1, _, _, _, _, _) -> key1 == persisted } }
+        currentSelection = items.find { it.key == persisted }
     }
 
     override fun createAndShowDialogFragment() {

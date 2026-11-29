@@ -22,7 +22,7 @@ class VKRestProvider(
     private val restCache = HashMap<Long, SimplePostHttp>(1)
     private fun onProxySettingsChanged() {
         synchronized(restCacheLock) {
-            for ((_, value) in restCache) {
+            for ([_, value] in restCache) {
                 value.stop()
             }
             restCache.clear()

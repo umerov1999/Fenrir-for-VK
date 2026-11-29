@@ -214,7 +214,7 @@ internal class BufferedJsonLexerWithComments(
                 continue
             }
             if (c == '/' && current + 1 < source.length) { // potential comment start
-                val (new, cont) = handleComment(current)
+                val [new, cont] = handleComment(current)
                 current = new
                 if (cont) continue
             }

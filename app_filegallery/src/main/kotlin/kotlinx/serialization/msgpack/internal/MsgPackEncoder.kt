@@ -104,6 +104,7 @@ internal class BasicMsgPackEncoder(
             if (descriptor.serialName == "kotlinx.serialization.msgpack.extensions.MsgPackExtension") {
                 ExtensionTypeEncoder(this)
             } else {
+                @Suppress("RETURN_VALUE_NOT_USED")
                 beginCollection(descriptor, descriptor.elementsCount)
                 MsgPackClassEncoder(this)
             }

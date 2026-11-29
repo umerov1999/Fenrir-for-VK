@@ -32,7 +32,7 @@ class AudioPlayerPlaybackPresenter(accountId: Long, savedInstanceState: Bundle?)
             firstLoading = false
             val my = MusicPlaybackController.currentAudio
             if (my != null) {
-                for ((o, i) in audios.withIndex()) {
+                for ([o, i] in audios.withIndex()) {
                     if (i === my) {
                         currentPosUpdate = o
                         break
@@ -85,7 +85,7 @@ class AudioPlayerPlaybackPresenter(accountId: Long, savedInstanceState: Bundle?)
 
     fun getAudioPos(audio: Audio?): Int {
         if (audios.isNotEmpty() && audio != null) {
-            for ((pos, i) in audios.withIndex()) {
+            for ([pos, i] in audios.withIndex()) {
                 if (i.id == audio.id && i.ownerId == audio.ownerId) {
                     i.isAnimationNow = true
                     view?.notifyItemChanged(
