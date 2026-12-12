@@ -70,7 +70,7 @@ class CatalogV2Layout : Parcelable {
                 CATALOG_V2_HOLDER.TYPE_CATALOG_LIST
             }
 
-            "categories_list", "large_list", "slider", "recomms_slider", "large_slider", "music_chart_large_slider" -> {
+            "categories_list", "categories_grid", "large_list", "small_list", "slider", "recomms_slider", "large_slider", "music_chart_large_slider" -> {
                 CATALOG_V2_HOLDER.TYPE_CATALOG_SLIDER
             }
 

@@ -270,7 +270,7 @@ internal class MainSettings(context: Context) : IMainSettings {
 
     override val photoExt: Set<String>
         get() = getPreferences(app)
-            .getStringSet("photo_ext", setOf("jpg", "jpeg", "heic", "webp", "png", "tiff"))!!
+            .getStringSet("photo_ext", setOf("jpg", "jpeg", "heic", "webp", "png", "tiff", "gif"))!!
 
     override val audioExt: Set<String>
         get() = getPreferences(app)

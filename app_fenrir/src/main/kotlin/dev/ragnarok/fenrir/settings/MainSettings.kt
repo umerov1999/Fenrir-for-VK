@@ -51,6 +51,8 @@ internal class MainSettings(context: Context) : IMainSettings {
         } catch (_: Exception) {
             ThemeOverlay.OFF
         }
+    override val isSupport_flac: Boolean
+        get() = getPreferences(app).getBoolean("support_flac", false)
     override val isAudio_round_icon: Boolean
         get() = getPreferences(app).getBoolean("audio_round_icon", true)
     override val isUse_long_click_download: Boolean
@@ -936,7 +938,7 @@ internal class MainSettings(context: Context) : IMainSettings {
 
     override val photoExt: Set<String>
         get() = getPreferences(app)
-            .getStringSet("photo_ext", setOf("jpg", "jpeg", "heic", "webp", "png", "tiff"))!!
+            .getStringSet("photo_ext", setOf("jpg", "jpeg", "heic", "webp", "png", "tiff", "gif"))!!
 
     override val audioExt: Set<String>
         get() = getPreferences(app)

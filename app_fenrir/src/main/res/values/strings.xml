@@ -535,7 +535,7 @@
     <string name="remove_vote">Retract the vote</string>
 
     <string name="saved">Saved</string>
-    <string name="tag_modified">MP3 tags updated!</string>
+    <string name="tag_modified">Audio tags updated!</string>
     <string name="save_to_drive">Save to storage</string>
 
     <string name="reply">Reply</string>
@@ -1981,4 +1981,6 @@
     <string name="topic_previous_page">Previous page</string>
     <string name="topic_next_page">Next page</string>
     <string name="topic_last_page">Last page</string>
+    <string name="support_flac">Support flac</string>
+    <string name="disable_battery_optimization">Disable battery optimization</string>
 </resources>

@@ -72,6 +72,7 @@ interface ISettings {
 
         @get:ThemeOverlay
         val themeOverlay: Int
+        val isSupport_flac: Boolean
         val isAudio_round_icon: Boolean
         val isUse_long_click_download: Boolean
         val isRevert_play_audio: Boolean

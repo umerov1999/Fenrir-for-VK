@@ -135,13 +135,8 @@ class AudiosAdapter(
             audio.isAnimationNow = false
         }
         viewHolder.artist.text = audio.artist
-        if (!audio.isLocal && !audio.isLocalServer && Constants.DEFAULT_ACCOUNT_TYPE == AccountType.VK_ANDROID && !audio.isHLS) {
+        if (!audio.isLocal && !audio.isLocalServer && Constants.DEFAULT_ACCOUNT_TYPE == AccountType.VK_ANDROID && !audio.isHLS && audio.isHq) {
             viewHolder.quality.visibility = View.VISIBLE
-            if (audio.isHq) {
-                viewHolder.quality.setImageResource(R.drawable.high_quality)
-            } else {
-                viewHolder.quality.setImageResource(R.drawable.low_quality)
-            }
         } else {
             viewHolder.quality.visibility = View.GONE
         }

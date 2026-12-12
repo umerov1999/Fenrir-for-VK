@@ -795,6 +795,7 @@ object Entity2Model {
             .setArtist(dbo.artist)
             .setDuration(dbo.duration)
             .setUrl(dbo.url)
+            .setStreamType(dbo.streamType)
             .setId(dbo.id)
             .setOwnerId(dbo.ownerId)
             .setDate(dbo.date)

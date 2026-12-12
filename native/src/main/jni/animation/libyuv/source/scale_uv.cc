@@ -12,6 +12,7 @@
 
 #include <assert.h>
 #include <limits.h>
+#include <stdint.h>
 #include <string.h>
 
 #include "libyuv/cpu_id.h"
@@ -53,6 +54,635 @@ extern "C" {
 
 #define MIN1(x) ((x) < 1 ? 1 : (x))
 
+typedef void (*SplitUVRow_16Func)(const uint16_t* src_uv,
+                                  uint16_t* dst_u,
+                                  uint16_t* dst_v,
+                                  int depth,
+                                  int width);
+typedef void (*MergeUVRow_16Func)(const uint16_t* src_u,
+                                  const uint16_t* src_v,
+                                  uint16_t* dst_uv,
+                                  int depth,
+                                  int width);
+typedef void (*DivideRow_16Func)(const uint16_t* src_y,
+                                 uint16_t* dst_y,
+                                 int scale,
+                                 int width);
+typedef void (*MultiplyRow_16Func)(const uint16_t* src_y,
+                                   uint16_t* dst_y,
+                                   int scale,
+                                   int width);
+typedef void (*ScaleRowDown2_16Func)(const uint16_t* src_ptr,
+                                     ptrdiff_t src_stride,
+                                     uint16_t* dst_ptr,
+                                     int dst_width);
+typedef void (*InterpolateRow_16Func)(uint16_t* dst_ptr,
+                                      const uint16_t* src_ptr,
+                                      ptrdiff_t src_stride,
+                                      int dst_width,
+                                      int source_y_fraction);
+typedef void (*ScaleAddRow_16Func)(const uint16_t* src_ptr,
+                                   uint32_t* dst_ptr,
+                                   int src_width);
+typedef void (*ScaleFilterCols_16Func)(uint16_t* dst_ptr,
+                                       const uint16_t* src_ptr,
+                                       int dst_width,
+                                       int x,
+                                       int dx);
+
+static ScaleFilterCols_16Func GetScaleFilterCols_16(void) {
+  ScaleFilterCols_16Func ScaleFilterCols = ScaleFilterCols_16_C;
+#if defined(HAS_SCALEFILTERCOLS_16_SSE2)
+  if (TestCpuFlag(kCpuHasSSE2)) {
+    ScaleFilterCols = ScaleFilterCols_16_SSE2;
+  }
+#endif
+#if defined(HAS_SCALEFILTERCOLS_16_AVX2)
+  if (TestCpuFlag(kCpuHasAVX2)) {
+    ScaleFilterCols = ScaleFilterCols_16_AVX2;
+  }
+#endif
+#if defined(HAS_SCALEFILTERCOLS_16_AVX512BW)
+  if (TestCpuFlag(kCpuHasAVX512BW)) {
+    ScaleFilterCols = ScaleFilterCols_16_AVX512BW;
+  }
+#endif
+#if defined(HAS_SCALEFILTERCOLS_16_NEON)
+  if (TestCpuFlag(kCpuHasNEON)) {
+    ScaleFilterCols = ScaleFilterCols_16_NEON;
+  }
+#endif
+#if defined(HAS_SCALEFILTERCOLS_16_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    ScaleFilterCols = ScaleFilterCols_16_RVV;
+  }
+#endif
+#if defined(HAS_SCALEFILTERCOLS_16_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    ScaleFilterCols = ScaleFilterCols_16_HVX;
+  }
+#endif
+#if defined(HAS_SCALEFILTERCOLS_16_WASMSIMD)
+  if (TestCpuFlag(kCpuHasWASMSIMD)) {
+    ScaleFilterCols = ScaleFilterCols_16_WASMSIMD;
+  }
+#endif
+#if defined(HAS_SCALEFILTERCOLS_16_LSX)
+  if (TestCpuFlag(kCpuHasLSX)) {
+    ScaleFilterCols = ScaleFilterCols_16_LSX;
+  }
+#endif
+#if defined(HAS_SCALEFILTERCOLS_16_LASX)
+  if (TestCpuFlag(kCpuHasLASX)) {
+    ScaleFilterCols = ScaleFilterCols_16_LASX;
+  }
+#endif
+  return ScaleFilterCols;
+}
+
+static SplitUVRow_16Func GetSplitUVRow_16(int width) {
+  SplitUVRow_16Func SplitUVRow = SplitUVRow_16_C;
+#if defined(HAS_SPLITUVROW_16_AVX2)
+  if (TestCpuFlag(kCpuHasAVX2)) {
+    SplitUVRow = SplitUVRow_16_Any_AVX2;
+    if (IS_ALIGNED(width, 16)) {
+      SplitUVRow = SplitUVRow_16_AVX2;
+    }
+  }
+#endif
+#if defined(HAS_SPLITUVROW_16_AVX512BW)
+  if (TestCpuFlag(kCpuHasAVX512BW | kCpuHasAVX512VL) ==
+      (kCpuHasAVX512BW | kCpuHasAVX512VL)) {
+    SplitUVRow = SplitUVRow_16_AVX512BW;
+  }
+#endif
+#if defined(HAS_SPLITUVROW_16_NEON)
+  if (TestCpuFlag(kCpuHasNEON)) {
+    SplitUVRow = SplitUVRow_16_Any_NEON;
+    if (IS_ALIGNED(width, 8)) {
+      SplitUVRow = SplitUVRow_16_NEON;
+    }
+  }
+#endif
+#if defined(HAS_SPLITUVROW_16_SVE2)
+  if (TestCpuFlag(kCpuHasSVE2)) {
+    SplitUVRow = SplitUVRow_16_SVE2;
+  }
+#endif
+// Avoid per-row SME/NEON streaming transitions inside row-wise scaling loops.
+#if defined(HAS_SPLITUVROW_16_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    SplitUVRow = SplitUVRow_16_HVX;
+  }
+#endif
+#if defined(HAS_SPLITUVROW_16_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    SplitUVRow = SplitUVRow_16_RVV;
+  }
+#endif
+#if defined(HAS_SPLITUVROW_16_LSX)
+  if (TestCpuFlag(kCpuHasLSX)) {
+    SplitUVRow = SplitUVRow_16_Any_LSX;
+    if (IS_ALIGNED(width, 8)) {
+      SplitUVRow = SplitUVRow_16_LSX;
+    }
+  }
+#endif
+#if defined(HAS_SPLITUVROW_16_LASX)
+  if (TestCpuFlag(kCpuHasLASX)) {
+    SplitUVRow = SplitUVRow_16_Any_LASX;
+    if (IS_ALIGNED(width, 16)) {
+      SplitUVRow = SplitUVRow_16_LASX;
+    }
+  }
+#endif
+#if defined(HAS_SPLITUVROW_16_WASMSIMD)
+  if (TestCpuFlag(kCpuHasWASMSIMD)) {
+    SplitUVRow = SplitUVRow_16_Any_WASMSIMD;
+    if (IS_ALIGNED(width, 8)) {
+      SplitUVRow = SplitUVRow_16_WASMSIMD;
+    }
+  }
+#endif
+  (void)width;
+  return SplitUVRow;
+}
+
+static MergeUVRow_16Func GetMergeUVRow_16(int width) {
+  MergeUVRow_16Func MergeUVRow = MergeUVRow_16_C;
+#if defined(HAS_MERGEUVROW_16_AVX2)
+  if (TestCpuFlag(kCpuHasAVX2)) {
+    MergeUVRow = MergeUVRow_16_Any_AVX2;
+    if (IS_ALIGNED(width, 8)) {
+      MergeUVRow = MergeUVRow_16_AVX2;
+    }
+  }
+#endif
+#if defined(HAS_MERGEUVROW_16_AVX512BW)
+  if (TestCpuFlag(kCpuHasAVX512BW)) {
+    MergeUVRow = MergeUVRow_16_AVX512BW;
+  }
+#endif
+#if defined(HAS_MERGEUVROW_16_NEON)
+  if (TestCpuFlag(kCpuHasNEON)) {
+    MergeUVRow = MergeUVRow_16_Any_NEON;
+    if (IS_ALIGNED(width, 8)) {
+      MergeUVRow = MergeUVRow_16_NEON;
+    }
+  }
+#endif
+#if defined(HAS_MERGEUVROW_16_SVE2)
+  if (TestCpuFlag(kCpuHasSVE2)) {
+    MergeUVRow = MergeUVRow_16_SVE2;
+  }
+#endif
+#if defined(HAS_MERGEUVROW_16_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    MergeUVRow = MergeUVRow_16_RVV;
+  }
+#endif
+// Avoid per-row SME/NEON streaming transitions inside row-wise scaling loops.
+#if defined(HAS_MERGEUVROW_16_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    MergeUVRow = MergeUVRow_16_HVX;
+  }
+#endif
+#if defined(HAS_MERGEUVROW_16_LSX)
+  if (TestCpuFlag(kCpuHasLSX)) {
+    MergeUVRow = MergeUVRow_16_Any_LSX;
+    if (IS_ALIGNED(width, 8)) {
+      MergeUVRow = MergeUVRow_16_LSX;
+    }
+  }
+#endif
+#if defined(HAS_MERGEUVROW_16_LASX)
+  if (TestCpuFlag(kCpuHasLASX)) {
+    MergeUVRow = MergeUVRow_16_Any_LASX;
+    if (IS_ALIGNED(width, 16)) {
+      MergeUVRow = MergeUVRow_16_LASX;
+    }
+  }
+#endif
+#if defined(HAS_MERGEUVROW_16_WASMSIMD)
+  if (TestCpuFlag(kCpuHasWASMSIMD)) {
+    MergeUVRow = MergeUVRow_16_Any_WASMSIMD;
+    if (IS_ALIGNED(width, 8)) {
+      MergeUVRow = MergeUVRow_16_WASMSIMD;
+    }
+  }
+#endif
+  (void)width;
+  return MergeUVRow;
+}
+
+static DivideRow_16Func GetDivideRow_16(int width) {
+  DivideRow_16Func DivideRow = DivideRow_16_C;
+#if defined(HAS_DIVIDEROW_16_AVX2)
+  if (TestCpuFlag(kCpuHasAVX2)) {
+    DivideRow = DivideRow_16_Any_AVX2;
+    if (IS_ALIGNED(width, 32)) {
+      DivideRow = DivideRow_16_AVX2;
+    }
+  }
+#endif
+#if defined(HAS_DIVIDEROW_16_AVX512BW)
+  if (TestCpuFlag(kCpuHasAVX512BW)) {
+    DivideRow = DivideRow_16_AVX512BW;
+  }
+#endif
+#if defined(HAS_DIVIDEROW_16_NEON)
+  if (TestCpuFlag(kCpuHasNEON)) {
+    DivideRow = DivideRow_16_Any_NEON;
+    if (IS_ALIGNED(width, 16)) {
+      DivideRow = DivideRow_16_NEON;
+    }
+  }
+#endif
+#if defined(HAS_DIVIDEROW_16_SVE2)
+  if (TestCpuFlag(kCpuHasSVE2)) {
+    DivideRow = DivideRow_16_SVE2;
+  }
+#endif
+// Avoid per-row SME/NEON streaming transitions inside row-wise scaling loops.
+#if defined(HAS_DIVIDEROW_16_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    DivideRow = DivideRow_16_HVX;
+  }
+#endif
+#if defined(HAS_DIVIDEROW_16_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    DivideRow = DivideRow_16_RVV;
+  }
+#endif
+#if defined(HAS_DIVIDEROW_16_LSX)
+  if (TestCpuFlag(kCpuHasLSX)) {
+    DivideRow = DivideRow_16_Any_LSX;
+    if (IS_ALIGNED(width, 16)) {
+      DivideRow = DivideRow_16_LSX;
+    }
+  }
+#endif
+#if defined(HAS_DIVIDEROW_16_LASX)
+  if (TestCpuFlag(kCpuHasLASX)) {
+    DivideRow = DivideRow_16_Any_LASX;
+    if (IS_ALIGNED(width, 32)) {
+      DivideRow = DivideRow_16_LASX;
+    }
+  }
+#endif
+#if defined(HAS_DIVIDEROW_16_WASMSIMD)
+  if (TestCpuFlag(kCpuHasWASMSIMD)) {
+    DivideRow = DivideRow_16_Any_WASMSIMD;
+    if (IS_ALIGNED(width, 16)) {
+      DivideRow = DivideRow_16_WASMSIMD;
+    }
+  }
+#endif
+  (void)width;
+  return DivideRow;
+}
+
+static MultiplyRow_16Func GetMultiplyRow_16(int width) {
+  MultiplyRow_16Func MultiplyRow = MultiplyRow_16_C;
+#if defined(HAS_MULTIPLYROW_16_AVX2)
+  if (TestCpuFlag(kCpuHasAVX2)) {
+    MultiplyRow = MultiplyRow_16_Any_AVX2;
+    if (IS_ALIGNED(width, 32)) {
+      MultiplyRow = MultiplyRow_16_AVX2;
+    }
+  }
+#endif
+#if defined(HAS_MULTIPLYROW_16_AVX512BW)
+  if (TestCpuFlag(kCpuHasAVX512BW)) {
+    MultiplyRow = MultiplyRow_16_AVX512BW;
+  }
+#endif
+#if defined(HAS_MULTIPLYROW_16_NEON)
+  if (TestCpuFlag(kCpuHasNEON)) {
+    MultiplyRow = MultiplyRow_16_Any_NEON;
+    if (IS_ALIGNED(width, 16)) {
+      MultiplyRow = MultiplyRow_16_NEON;
+    }
+  }
+#endif
+// Avoid per-row SME/NEON streaming transitions inside row-wise scaling loops.
+#if defined(HAS_MULTIPLYROW_16_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    MultiplyRow = MultiplyRow_16_RVV;
+  }
+#endif
+#if defined(HAS_MULTIPLYROW_16_WASMSIMD)
+  if (TestCpuFlag(kCpuHasWASMSIMD)) {
+    MultiplyRow = MultiplyRow_16_Any_WASMSIMD;
+    if (IS_ALIGNED(width, 16)) {
+      MultiplyRow = MultiplyRow_16_WASMSIMD;
+    }
+  }
+#endif
+#if defined(HAS_MULTIPLYROW_16_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    MultiplyRow = MultiplyRow_16_HVX;
+  }
+#endif
+#if defined(HAS_MULTIPLYROW_16_LSX)
+  if (TestCpuFlag(kCpuHasLSX)) {
+    MultiplyRow = MultiplyRow_16_Any_LSX;
+    if (IS_ALIGNED(width, 16)) {
+      MultiplyRow = MultiplyRow_16_LSX;
+    }
+  }
+#endif
+#if defined(HAS_MULTIPLYROW_16_LASX)
+  if (TestCpuFlag(kCpuHasLASX)) {
+    MultiplyRow = MultiplyRow_16_Any_LASX;
+    if (IS_ALIGNED(width, 32)) {
+      MultiplyRow = MultiplyRow_16_LASX;
+    }
+  }
+#endif
+  (void)width;
+  return MultiplyRow;
+}
+
+static ScaleRowDown2_16Func GetScaleRowDown2_16(int dst_width) {
+  ScaleRowDown2_16Func ScaleRowDown2 = ScaleRowDown2_16_C;
+#if defined(HAS_SCALEROWDOWN2_16_NEON)
+  if (TestCpuFlag(kCpuHasNEON)) {
+    ScaleRowDown2 = ScaleRowDown2_16_Any_NEON;
+    if (IS_ALIGNED(dst_width, 16)) {
+      ScaleRowDown2 = ScaleRowDown2_16_NEON;
+    }
+  }
+#endif
+#if defined(HAS_SCALEROWDOWN2_16_SME)
+  if (TestCpuFlag(kCpuHasSME)) {
+    ScaleRowDown2 = ScaleRowDown2_16_SME;
+  }
+#endif
+#if defined(HAS_SCALEROWDOWN2_16_SSE2)
+  if (TestCpuFlag(kCpuHasSSE2)) {
+    ScaleRowDown2 = ScaleRowDown2_16_Any_SSE2;
+    if (IS_ALIGNED(dst_width, 8)) {
+      ScaleRowDown2 = ScaleRowDown2_16_SSE2;
+    }
+  }
+#endif
+#if defined(HAS_SCALEROWDOWN2_16_AVX2)
+  if (TestCpuFlag(kCpuHasAVX2)) {
+    ScaleRowDown2 = ScaleRowDown2_16_Any_AVX2;
+    if (IS_ALIGNED(dst_width, 16)) {
+      ScaleRowDown2 = ScaleRowDown2_16_AVX2;
+    }
+  }
+#endif
+#if defined(HAS_SCALEROWDOWN2_16_AVX512BW)
+  if (TestCpuFlag(kCpuHasAVX512BW)) {
+    ScaleRowDown2 = ScaleRowDown2_16_AVX512BW;
+  }
+#endif
+#if defined(HAS_SCALEROWDOWN2_16_LSX)
+  if (TestCpuFlag(kCpuHasLSX)) {
+    ScaleRowDown2 = ScaleRowDown2_16_Any_LSX;
+    if (IS_ALIGNED(dst_width, 8)) {
+      ScaleRowDown2 = ScaleRowDown2_16_LSX;
+    }
+  }
+#endif
+#if defined(HAS_SCALEROWDOWN2_16_LASX)
+  if (TestCpuFlag(kCpuHasLASX)) {
+    ScaleRowDown2 = ScaleRowDown2_16_Any_LASX;
+    if (IS_ALIGNED(dst_width, 16)) {
+      ScaleRowDown2 = ScaleRowDown2_16_LASX;
+    }
+  }
+#endif
+#if defined(HAS_SCALEROWDOWN2_16_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    ScaleRowDown2 = ScaleRowDown2_16_RVV;
+  }
+#endif
+#if defined(HAS_SCALEROWDOWN2_16_WASMSIMD)
+  if (TestCpuFlag(kCpuHasWASMSIMD)) {
+    ScaleRowDown2 = ScaleRowDown2_16_Any_WASMSIMD;
+    if (IS_ALIGNED(dst_width, 8)) {
+      ScaleRowDown2 = ScaleRowDown2_16_WASMSIMD;
+    }
+  }
+#endif
+#if defined(HAS_SCALEROWDOWN2_16_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    ScaleRowDown2 = ScaleRowDown2_16_HVX;
+  }
+#endif
+  (void)dst_width;
+  return ScaleRowDown2;
+}
+
+static ScaleRowDown2_16Func GetScaleRowDown2Box_16(int dst_width) {
+  ScaleRowDown2_16Func ScaleRowDown2Box = ScaleRowDown2Box_16_C;
+#if defined(HAS_SCALEROWDOWN2_16_NEON)
+  if (TestCpuFlag(kCpuHasNEON)) {
+    ScaleRowDown2Box = ScaleRowDown2Box_16_Any_NEON;
+    if (IS_ALIGNED(dst_width, 8)) {
+      ScaleRowDown2Box = ScaleRowDown2Box_16_NEON;
+    }
+  }
+#endif
+#if defined(HAS_SCALEROWDOWN2_16_SSE2)
+  if (TestCpuFlag(kCpuHasSSE2)) {
+    ScaleRowDown2Box = ScaleRowDown2Box_16_Any_SSE2;
+    if (IS_ALIGNED(dst_width, 8)) {
+      ScaleRowDown2Box = ScaleRowDown2Box_16_SSE2;
+    }
+  }
+#endif
+#if defined(HAS_SCALEROWDOWN2_16_AVX2)
+  if (TestCpuFlag(kCpuHasAVX2)) {
+    ScaleRowDown2Box = ScaleRowDown2Box_16_Any_AVX2;
+    if (IS_ALIGNED(dst_width, 16)) {
+      ScaleRowDown2Box = ScaleRowDown2Box_16_AVX2;
+    }
+  }
+#endif
+#if defined(HAS_SCALEROWDOWN2_16_AVX512BW)
+  if (TestCpuFlag(kCpuHasAVX512BW)) {
+    ScaleRowDown2Box = ScaleRowDown2Box_16_AVX512BW;
+  }
+#endif
+#if defined(HAS_SCALEROWDOWN2_16_LSX)
+  if (TestCpuFlag(kCpuHasLSX)) {
+    ScaleRowDown2Box = ScaleRowDown2Box_16_Any_LSX;
+    if (IS_ALIGNED(dst_width, 8)) {
+      ScaleRowDown2Box = ScaleRowDown2Box_16_LSX;
+    }
+  }
+#endif
+#if defined(HAS_SCALEROWDOWN2_16_LASX)
+  if (TestCpuFlag(kCpuHasLASX)) {
+    ScaleRowDown2Box = ScaleRowDown2Box_16_Any_LASX;
+    if (IS_ALIGNED(dst_width, 16)) {
+      ScaleRowDown2Box = ScaleRowDown2Box_16_LASX;
+    }
+  }
+#endif
+#if defined(HAS_SCALEROWDOWN2BOX_16_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    ScaleRowDown2Box = ScaleRowDown2Box_16_RVV;
+  }
+#endif
+#if defined(HAS_SCALEROWDOWN2_16_WASMSIMD)
+  if (TestCpuFlag(kCpuHasWASMSIMD)) {
+    ScaleRowDown2Box = ScaleRowDown2Box_16_Any_WASMSIMD;
+    if (IS_ALIGNED(dst_width, 8)) {
+      ScaleRowDown2Box = ScaleRowDown2Box_16_WASMSIMD;
+    }
+  }
+#endif
+#if defined(HAS_SCALEROWDOWN2_16_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    ScaleRowDown2Box = ScaleRowDown2Box_16_HVX;
+  }
+#endif
+  (void)dst_width;
+  return ScaleRowDown2Box;
+}
+
+static InterpolateRow_16Func GetInterpolateRow_16(int width) {
+  InterpolateRow_16Func InterpolateRow = InterpolateRow_16_C;
+#if defined(HAS_INTERPOLATEROW_16_AVX2)
+  if (TestCpuFlag(kCpuHasAVX2)) {
+    InterpolateRow = InterpolateRow_16_Any_AVX2;
+    if (IS_ALIGNED(width, 16)) {
+      InterpolateRow = InterpolateRow_16_AVX2;
+    }
+  }
+#endif
+#if defined(HAS_INTERPOLATEROW_16_AVX512BW)
+  if (TestCpuFlag(kCpuHasAVX512BW)) {
+    InterpolateRow = InterpolateRow_16_AVX512BW;
+  }
+#endif
+#if defined(HAS_INTERPOLATEROW_16_NEON)
+  if (TestCpuFlag(kCpuHasNEON)) {
+    InterpolateRow = InterpolateRow_16_Any_NEON;
+    if (IS_ALIGNED(width, 8)) {
+      InterpolateRow = InterpolateRow_16_NEON;
+    }
+  }
+#endif
+#if defined(HAS_INTERPOLATEROW_16_SVE2)
+  if (TestCpuFlag(kCpuHasSVE2)) {
+    InterpolateRow = InterpolateRow_16_SVE2;
+  }
+#endif
+// Avoid per-row SME/NEON streaming transitions inside row-wise scaling loops.
+#if defined(HAS_INTERPOLATEROW_16_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    InterpolateRow = InterpolateRow_16_HVX;
+  }
+#endif
+#if defined(HAS_INTERPOLATEROW_16_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    InterpolateRow = InterpolateRow_16_RVV;
+  }
+#endif
+#if defined(HAS_INTERPOLATEROW_16_WASMSIMD)
+  if (TestCpuFlag(kCpuHasWASMSIMD)) {
+    InterpolateRow = InterpolateRow_16_Any_WASMSIMD;
+    if (IS_ALIGNED(width, 8)) {
+      InterpolateRow = InterpolateRow_16_WASMSIMD;
+    }
+  }
+#endif
+#if defined(HAS_INTERPOLATEROW_16_LSX)
+  if (TestCpuFlag(kCpuHasLSX)) {
+    InterpolateRow = InterpolateRow_16_Any_LSX;
+    if (IS_ALIGNED(width, 8)) {
+      InterpolateRow = InterpolateRow_16_LSX;
+    }
+  }
+#endif
+#if defined(HAS_INTERPOLATEROW_16_LASX)
+  if (TestCpuFlag(kCpuHasLASX)) {
+    InterpolateRow = InterpolateRow_16_Any_LASX;
+    if (IS_ALIGNED(width, 16)) {
+      InterpolateRow = InterpolateRow_16_LASX;
+    }
+  }
+#endif
+  (void)width;
+  return InterpolateRow;
+}
+
+static ScaleAddRow_16Func GetScaleAddRow_16(int width) {
+  ScaleAddRow_16Func ScaleAddRow = ScaleAddRow_16_C;
+#if defined(HAS_SCALEADDROW_16_SSE2)
+  if (TestCpuFlag(kCpuHasSSE2)) {
+    ScaleAddRow = ScaleAddRow_16_Any_SSE2;
+    if (IS_ALIGNED(width, 8)) {
+      ScaleAddRow = ScaleAddRow_16_SSE2;
+    }
+  }
+#endif
+#if defined(HAS_SCALEADDROW_16_AVX2)
+  if (TestCpuFlag(kCpuHasAVX2)) {
+    ScaleAddRow = ScaleAddRow_16_Any_AVX2;
+    if (IS_ALIGNED(width, 16)) {
+      ScaleAddRow = ScaleAddRow_16_AVX2;
+    }
+  }
+#endif
+#if defined(HAS_SCALEADDROW_16_AVX512BW)
+  if (TestCpuFlag(kCpuHasAVX512BW)) {
+    ScaleAddRow = ScaleAddRow_16_AVX512BW;
+  }
+#endif
+#if defined(HAS_SCALEADDROW_16_NEON)
+  if (TestCpuFlag(kCpuHasNEON)) {
+    ScaleAddRow = ScaleAddRow_16_Any_NEON;
+    if (IS_ALIGNED(width, 8)) {
+      ScaleAddRow = ScaleAddRow_16_NEON;
+    }
+  }
+#endif
+#if defined(HAS_SCALEADDROW_16_LSX)
+  if (TestCpuFlag(kCpuHasLSX)) {
+    ScaleAddRow = ScaleAddRow_16_Any_LSX;
+    if (IS_ALIGNED(width, 8)) {
+      ScaleAddRow = ScaleAddRow_16_LSX;
+    }
+  }
+#endif
+#if defined(HAS_SCALEADDROW_16_LASX)
+  if (TestCpuFlag(kCpuHasLASX)) {
+    ScaleAddRow = ScaleAddRow_16_Any_LASX;
+    if (IS_ALIGNED(width, 16)) {
+      ScaleAddRow = ScaleAddRow_16_LASX;
+    }
+  }
+#endif
+#if defined(HAS_SCALEADDROW_16_RVV)
+  if (TestCpuFlag(kCpuHasRVV)) {
+    ScaleAddRow = ScaleAddRow_16_RVV;
+  }
+#endif
+#if defined(HAS_SCALEADDROW_16_HVX)
+  if (TestCpuFlag(kCpuHasHVX)) {
+    ScaleAddRow = ScaleAddRow_16_HVX;
+  }
+#endif
+#if defined(HAS_SCALEADDROW_16_WASMSIMD)
+  if (TestCpuFlag(kCpuHasWASMSIMD)) {
+    ScaleAddRow = ScaleAddRow_16_Any_WASMSIMD;
+    if (IS_ALIGNED(width, 8)) {
+      ScaleAddRow = ScaleAddRow_16_WASMSIMD;
+    }
+  }
+#endif
+  (void)width;
+  return ScaleAddRow;
+}
+
 // ScaleUV, 1/2
 // This is an optimized version for scaling down a UV to 1/2 of
 // its original size.
@@ -74,92 +704,74 @@ static void ScaleUVDown2(int src_width,
   ptrdiff_t row_stride = src_stride * (dy >> 16);
   void (*ScaleUVRowDown2)(const uint8_t* src_uv, ptrdiff_t src_stride,
                           uint8_t* dst_uv, int dst_width) =
-      filtering == kFilterNone
-          ? ScaleUVRowDown2_C
-          : (filtering == kFilterLinear ? ScaleUVRowDown2Linear_C
-                                        : ScaleUVRowDown2Box_C);
+      ScaleUVRowDown2Box_C;
   (void)src_width;
   (void)src_height;
   (void)dx;
   assert(dx == 65536 * 2);      // Test scale factor of 2.
   assert((dy & 0x1ffff) == 0);  // Test vertical scale is multiple of 2.
   // Advance to odd row, even column.
-  if (filtering) {
-    src_uv += (y >> 16) * src_stride + (x >> 16) * 2;
-  } else {
+  if (!filtering) {
     src_uv += (y >> 16) * src_stride + ((x >> 16) - 1) * 2;
+    // An 8-bit UV pixel is 2 bytes, identical to a uint16_t pixel for point
+    // sampling when pointers and strides are 2-byte aligned.
+    if ((((uintptr_t)src_uv | (uintptr_t)dst_uv | (uintptr_t)row_stride |
+          (uintptr_t)dst_stride) &
+         1) == 0) {
+      ScaleRowDown2_16Func ScaleRowDown2_16 = GetScaleRowDown2_16(dst_width);
+      for (j = 0; j < dst_height; ++j) {
+        ScaleRowDown2_16((const uint16_t*)src_uv, 0, (uint16_t*)dst_uv,
+                         dst_width);
+        src_uv += row_stride;
+        dst_uv += dst_stride;
+      }
+      return;
+    }
+    for (j = 0; j < dst_height; ++j) {
+      ScaleUVRowDown2_C(src_uv, 0, dst_uv, dst_width);
+      src_uv += row_stride;
+      dst_uv += dst_stride;
+    }
+    return;
   }
+  src_uv += (y >> 16) * src_stride + (x >> 16) * 2;
 
-#if defined(HAS_SCALEUVROWDOWN2_AVX2)
+#if defined(HAS_SCALEUVROWDOWN2BOX_AVX2)
   if (TestCpuFlag(kCpuHasAVX2)) {
-    ScaleUVRowDown2 =
-        filtering == kFilterNone
-            ? ScaleUVRowDown2_Any_AVX2
-            : (filtering == kFilterLinear ? ScaleUVRowDown2Linear_Any_AVX2
-                                          : ScaleUVRowDown2Box_Any_AVX2);
+    ScaleUVRowDown2 = ScaleUVRowDown2Box_Any_AVX2;
     if (IS_ALIGNED(dst_width, 8)) {
-      ScaleUVRowDown2 =
-          filtering == kFilterNone
-              ? ScaleUVRowDown2_AVX2
-              : (filtering == kFilterLinear ? ScaleUVRowDown2Linear_AVX2
-                                            : ScaleUVRowDown2Box_AVX2);
+      ScaleUVRowDown2 = ScaleUVRowDown2Box_AVX2;
     }
   }
 #endif
-#if defined(HAS_SCALEUVROWDOWN2_NEON)
+#if defined(HAS_SCALEUVROWDOWN2BOX_NEON)
   if (TestCpuFlag(kCpuHasNEON)) {
-    ScaleUVRowDown2 =
-        filtering == kFilterNone
-            ? ScaleUVRowDown2_Any_NEON
-            : (filtering == kFilterLinear ? ScaleUVRowDown2Linear_Any_NEON
-                                          : ScaleUVRowDown2Box_Any_NEON);
+    ScaleUVRowDown2 = ScaleUVRowDown2Box_Any_NEON;
     if (IS_ALIGNED(dst_width, 8)) {
-      ScaleUVRowDown2 =
-          filtering == kFilterNone
-              ? ScaleUVRowDown2_NEON
-              : (filtering == kFilterLinear ? ScaleUVRowDown2Linear_NEON
-                                            : ScaleUVRowDown2Box_NEON);
+      ScaleUVRowDown2 = ScaleUVRowDown2Box_NEON;
     }
   }
 #endif
-#if defined(HAS_SCALEUVROWDOWN2_SME)
+#if defined(HAS_SCALEUVROWDOWN2BOX_SME)
   if (TestCpuFlag(kCpuHasSME)) {
-    ScaleUVRowDown2 = filtering == kFilterNone     ? ScaleUVRowDown2_SME
-                      : filtering == kFilterLinear ? ScaleUVRowDown2Linear_SME
-                                                   : ScaleUVRowDown2Box_SME;
+    ScaleUVRowDown2 = ScaleUVRowDown2Box_SME;
   }
 #endif
-#if defined(HAS_SCALEUVROWDOWN2_RVV)
+#if defined(HAS_SCALEUVROWDOWN2BOX_RVV)
   if (TestCpuFlag(kCpuHasRVV)) {
-    ScaleUVRowDown2 =
-        filtering == kFilterNone
-            ? ScaleUVRowDown2_RVV
-            : (filtering == kFilterLinear ? ScaleUVRowDown2Linear_RVV
-                                          : ScaleUVRowDown2Box_RVV);
+    ScaleUVRowDown2 = ScaleUVRowDown2Box_RVV;
   }
 #endif
-#if defined(HAS_SCALEUVROWDOWN2_HVX)
+#if defined(HAS_SCALEUVROWDOWN2BOX_HVX)
   if (TestCpuFlag(kCpuHasHVX)) {
-    ScaleUVRowDown2 =
-        filtering == kFilterNone
-            ? ScaleUVRowDown2_HVX
-            : (filtering == kFilterLinear ? ScaleUVRowDown2Linear_HVX
-                                          : ScaleUVRowDown2Box_HVX);
+    ScaleUVRowDown2 = ScaleUVRowDown2Box_HVX;
   }
 #endif
-#if defined(HAS_SCALEUVROWDOWN2_WASMSIMD)
+#if defined(HAS_SCALEUVROWDOWN2BOX_WASMSIMD)
   if (TestCpuFlag(kCpuHasWASMSIMD)) {
-    ScaleUVRowDown2 =
-        filtering == kFilterNone
-            ? ScaleUVRowDown2_Any_WASMSIMD
-            : (filtering == kFilterLinear ? ScaleUVRowDown2Linear_Any_WASMSIMD
-                                          : ScaleUVRowDown2Box_Any_WASMSIMD);
+    ScaleUVRowDown2 = ScaleUVRowDown2Box_Any_WASMSIMD;
     if (IS_ALIGNED(dst_width, 8)) {
-      ScaleUVRowDown2 =
-          filtering == kFilterNone
-              ? ScaleUVRowDown2_WASMSIMD
-              : (filtering == kFilterLinear ? ScaleUVRowDown2Linear_WASMSIMD
-                                            : ScaleUVRowDown2Box_WASMSIMD);
+      ScaleUVRowDown2 = ScaleUVRowDown2Box_WASMSIMD;
     }
   }
 #endif
@@ -174,47 +786,163 @@ static void ScaleUVDown2(int src_width,
   }
 }
 
-static void ScaleUVDown2_16(int src_width,
-                            int src_height,
-                            int dst_width,
-                            int dst_height,
-                            ptrdiff_t src_stride,
-                            ptrdiff_t dst_stride,
-                            const uint16_t* src_uv,
-                            uint16_t* dst_uv,
-                            int x,
-                            int dx,
-                            int y,
-                            int dy,
-                            enum FilterMode filtering) {
+static int ScaleUVDown2_16(int src_width,
+                           int src_height,
+                           int dst_width,
+                           int dst_height,
+                           ptrdiff_t src_stride,
+                           ptrdiff_t dst_stride,
+                           const uint16_t* src_uv,
+                           uint16_t* dst_uv,
+                           int x,
+                           int dx,
+                           int y,
+                           int dy,
+                           enum FilterMode filtering,
+                           int depth) {
   int j;
   ptrdiff_t row_stride = src_stride * (dy >> 16);
-  void (*ScaleUVRowDown2)(const uint16_t* src_uv, ptrdiff_t src_stride,
-                          uint16_t* dst_uv, int dst_width) =
-      filtering == kFilterNone
-          ? ScaleUVRowDown2_16_C
-          : (filtering == kFilterLinear ? ScaleUVRowDown2Linear_16_C
-                                        : ScaleUVRowDown2Box_16_C);
   (void)src_width;
   (void)src_height;
   (void)dx;
   assert(dx == 65536 * 2);      // Test scale factor of 2.
   assert((dy & 0x1ffff) == 0);  // Test vertical scale is multiple of 2.
   // Advance to odd row, even column.
-  if (filtering) {
-    src_uv += (y >> 16) * src_stride + (x >> 16) * 2;
-  } else {
+  if (!filtering) {
     src_uv += (y >> 16) * src_stride + ((x >> 16) - 1) * 2;
+    // A 16-bit UV pixel is 4 bytes, identical to ARGB for point sampling.
+    void (*ScaleARGBRowDown2)(const uint8_t* src_argb, ptrdiff_t src_stride,
+                              uint8_t* dst_argb, int dst_width) =
+        ScaleARGBRowDown2_C;
+#if defined(HAS_SCALEARGBROWDOWN2_AVX2)
+    if (TestCpuFlag(kCpuHasAVX2)) {
+      ScaleARGBRowDown2 = ScaleARGBRowDown2_Any_AVX2;
+      if (IS_ALIGNED(dst_width, 8)) {
+        ScaleARGBRowDown2 = ScaleARGBRowDown2_AVX2;
+      }
+    }
+#endif
+#if defined(HAS_SCALEARGBROWDOWN2_AVX512BW)
+    if (TestCpuFlag(kCpuHasAVX512BW)) {
+      ScaleARGBRowDown2 = ScaleARGBRowDown2_AVX512BW;
+    }
+#endif
+#if defined(HAS_SCALEARGBROWDOWN2_NEON)
+    if (TestCpuFlag(kCpuHasNEON)) {
+      ScaleARGBRowDown2 = ScaleARGBRowDown2_Any_NEON;
+      if (IS_ALIGNED(dst_width, 8)) {
+        ScaleARGBRowDown2 = ScaleARGBRowDown2_NEON;
+      }
+    }
+#endif
+#if defined(HAS_SCALEARGBROWDOWN2_SME)
+    if (TestCpuFlag(kCpuHasSME)) {
+      ScaleARGBRowDown2 = ScaleARGBRowDown2_SME;
+    }
+#endif
+#if defined(HAS_SCALEARGBROWDOWN2_LSX)
+    if (TestCpuFlag(kCpuHasLSX)) {
+      ScaleARGBRowDown2 = ScaleARGBRowDown2_Any_LSX;
+      if (IS_ALIGNED(dst_width, 4)) {
+        ScaleARGBRowDown2 = ScaleARGBRowDown2_LSX;
+      }
+    }
+#endif
+#if defined(HAS_SCALEARGBROWDOWN2_LASX)
+    if (TestCpuFlag(kCpuHasLASX)) {
+      ScaleARGBRowDown2 = ScaleARGBRowDown2_Any_LASX;
+      if (IS_ALIGNED(dst_width, 8)) {
+        ScaleARGBRowDown2 = ScaleARGBRowDown2_LASX;
+      }
+    }
+#endif
+#if defined(HAS_SCALEARGBROWDOWN2_RVV)
+    if (TestCpuFlag(kCpuHasRVV)) {
+      ScaleARGBRowDown2 = ScaleARGBRowDown2_RVV;
+    }
+#endif
+#if defined(HAS_SCALEARGBROWDOWN2_WASMSIMD)
+    if (TestCpuFlag(kCpuHasWASMSIMD)) {
+      ScaleARGBRowDown2 = ScaleARGBRowDown2_Any_WASMSIMD;
+      if (IS_ALIGNED(dst_width, 4)) {
+        ScaleARGBRowDown2 = ScaleARGBRowDown2_WASMSIMD;
+      }
+    }
+#endif
+#if defined(HAS_SCALEARGBROWDOWN2_HVX)
+    if (TestCpuFlag(kCpuHasHVX)) {
+      ScaleARGBRowDown2 = ScaleARGBRowDown2_HVX;
+    }
+#endif
+    for (j = 0; j < dst_height; ++j) {
+      ScaleARGBRowDown2((const uint8_t*)src_uv, 0, (uint8_t*)dst_uv, dst_width);
+      src_uv += row_stride;
+      dst_uv += dst_stride;
+    }
+    return 0;
   }
 
-  if (filtering == kFilterLinear) {
-    src_stride = 0;
+  src_uv += (y >> 16) * src_stride + (x >> 16) * 2;
+  {
+    const int src_row_pixels = dst_width * 2;
+    SplitUVRow_16Func SplitUVRow = NULL;
+    ScaleRowDown2_16Func ScaleRowDown2Box = NULL;
+    MergeUVRow_16Func MergeUVRow = NULL;
+    int use_c_down2 = 0;
+#if defined(__aarch64__)
+    // For full 16-bit UV (depth == 16) on AArch64, the compiler
+    // auto-vectorizes ScaleUVRowDown2Box_16_C directly to single-pass NEON
+    // ld4/uaddl/st2, which is faster than 3-pass split/down2/merge.
+    use_c_down2 = (depth == 16);
+#endif
+    if (!use_c_down2) {
+      SplitUVRow = GetSplitUVRow_16(src_row_pixels);
+      ScaleRowDown2Box = GetScaleRowDown2Box_16(dst_width);
+      MergeUVRow = GetMergeUVRow_16(dst_width);
+      // Avoid split/merge overhead when depth == 16 and SIMD is unavailable
+      // (e.g. x86 SSE2 without AVX2).
+      use_c_down2 =
+          (depth == 16 &&
+           (SplitUVRow == SplitUVRow_16_C || MergeUVRow == MergeUVRow_16_C ||
+            ScaleRowDown2Box == ScaleRowDown2Box_16_C));
+    }
+    if (use_c_down2) {
+      const ptrdiff_t box_stride =
+          (filtering == kFilterLinear) ? 0 : src_stride;
+      for (j = 0; j < dst_height; ++j) {
+        ScaleUVRowDown2Box_16_C(src_uv, box_stride, dst_uv, dst_width);
+        src_uv += row_stride;
+        dst_uv += dst_stride;
+      }
+      return 0;
+    }
+    const int src_tmp_stride = (src_row_pixels + 31) & ~31;
+    const int dst_tmp_stride = (dst_width + 31) & ~31;
+    const size_t buf_words =
+        (size_t)src_tmp_stride * 4 + (size_t)dst_tmp_stride * 2;
+    align_buffer_64(row_buf, buf_words * sizeof(uint16_t));
+    if (!row_buf) {
+      return 1;
+    }
+    uint16_t* u0 = (uint16_t*)row_buf;
+    uint16_t* v0 = u0 + (ptrdiff_t)src_tmp_stride * 2;
+    uint16_t* du = v0 + (ptrdiff_t)src_tmp_stride * 2;
+    uint16_t* dv = du + dst_tmp_stride;
+    const ptrdiff_t row2_offset = (filtering == kFilterLinear) ? 0 : src_stride;
+
+    for (j = 0; j < dst_height; ++j) {
+      SplitUVRow(src_uv, u0, v0, depth, src_row_pixels);
+      SplitUVRow(src_uv + row2_offset, u0 + src_tmp_stride, v0 + src_tmp_stride,
+                 depth, src_row_pixels);
+      ScaleRowDown2Box(u0, src_tmp_stride, du, dst_width);
+      ScaleRowDown2Box(v0, src_tmp_stride, dv, dst_width);
+      MergeUVRow(du, dv, dst_uv, depth, dst_width);
+      src_uv += row_stride;
+      dst_uv += dst_stride;
+    }
+    free_aligned_buffer_64(row_buf);
   }
-  for (j = 0; j < dst_height; ++j) {
-    ScaleUVRowDown2(src_uv, src_stride, dst_uv, dst_width);
-    src_uv += row_stride;
-    dst_uv += dst_stride;
-  }
+  return 0;
 }
 #endif  // HAS_SCALEUVDOWN2
 
@@ -268,7 +996,7 @@ static int ScaleUVDown4Box(int src_width,
     }
   }
 #endif
-#if defined(HAS_SCALEUVROWDOWN2_SME)
+#if defined(HAS_SCALEUVROWDOWN2BOX_SME)
   if (TestCpuFlag(kCpuHasSME)) {
     ScaleUVRowDown2 = ScaleUVRowDown2Box_SME;
   }
@@ -315,18 +1043,12 @@ static int ScaleUVDown4Box_16(int src_width,
                               int x,
                               int dx,
                               int y,
-                              int dy) {
+                              int dy,
+                              int depth) {
   int j;
-  // Allocate 2 rows of 16-bit UV.
-  const int row_stride_words = (dst_width * 2 * 2 + 15) & ~15;
-  align_buffer_64(row, row_stride_words * 2 * (int)sizeof(uint16_t));
-  if (!row)
-    return 1;
-  uint16_t* row16 = (uint16_t*)row;
+  const int src_row_pixels = dst_width * 4;
+  const int mid_pixels = dst_width * 2;
   ptrdiff_t row_stride = src_stride * (dy >> 16);
-  void (*ScaleUVRowDown2)(const uint16_t* src_uv, ptrdiff_t src_stride,
-                          uint16_t* dst_uv, int dst_width) =
-      ScaleUVRowDown2Box_16_C;
   // Advance to odd row, even column.
   src_uv += (y >> 16) * src_stride + (x >> 16) * 2;
   (void)src_width;
@@ -335,15 +1057,84 @@ static int ScaleUVDown4Box_16(int src_width,
   assert(dx == 65536 * 4);      // Test scale factor of 4.
   assert((dy & 0x3ffff) == 0);  // Test vertical scale is multiple of 4.
 
-  for (j = 0; j < dst_height; ++j) {
-    ScaleUVRowDown2(src_uv, src_stride, row16, dst_width * 2);
-    ScaleUVRowDown2(src_uv + src_stride * 2, src_stride,
-                    row16 + row_stride_words, dst_width * 2);
-    ScaleUVRowDown2(row16, row_stride_words, dst_uv, dst_width);
-    src_uv += row_stride;
-    dst_uv += dst_stride;
+  SplitUVRow_16Func SplitUVRow = NULL;
+  ScaleRowDown2_16Func ScaleRowDown2BoxMid = NULL;
+  ScaleRowDown2_16Func ScaleRowDown2BoxDst = NULL;
+  MergeUVRow_16Func MergeUVRow = NULL;
+  int use_c_down2 = 0;
+#if defined(__aarch64__)
+  use_c_down2 = (depth == 16);
+#endif
+  if (!use_c_down2) {
+    SplitUVRow = GetSplitUVRow_16(src_row_pixels);
+    ScaleRowDown2BoxMid = GetScaleRowDown2Box_16(mid_pixels);
+    ScaleRowDown2BoxDst = GetScaleRowDown2Box_16(dst_width);
+    MergeUVRow = GetMergeUVRow_16(dst_width);
+    use_c_down2 =
+        (depth == 16 &&
+         (SplitUVRow == SplitUVRow_16_C || MergeUVRow == MergeUVRow_16_C ||
+          ScaleRowDown2BoxMid == ScaleRowDown2Box_16_C));
   }
-  free_aligned_buffer_64(row);
+  if (use_c_down2) {
+    const int row_words = (dst_width * 2 * 2 + 15) & ~15;
+    align_buffer_64(mid_buf, (size_t)row_words * 2 * sizeof(uint16_t));
+    if (!mid_buf) {
+      return 1;
+    }
+    uint16_t* mid = (uint16_t*)mid_buf;
+    for (j = 0; j < dst_height; ++j) {
+      ScaleUVRowDown2Box_16_C(src_uv, src_stride, mid, mid_pixels);
+      ScaleUVRowDown2Box_16_C(src_uv + src_stride * 2, src_stride,
+                              mid + row_words, mid_pixels);
+      ScaleUVRowDown2Box_16_C(mid, row_words, dst_uv, dst_width);
+      src_uv += row_stride;
+      dst_uv += dst_stride;
+    }
+    free_aligned_buffer_64(mid_buf);
+    return 0;
+  }
+
+  {
+    const int src_tmp_stride = (src_row_pixels + 31) & ~31;
+    const int mid_tmp_stride = (mid_pixels + 31) & ~31;
+    const int dst_tmp_stride = (dst_width + 31) & ~31;
+    const size_t buf_words = (size_t)src_tmp_stride * 4 +
+                             (size_t)mid_tmp_stride * 4 +
+                             (size_t)dst_tmp_stride * 2;
+    align_buffer_64(row, buf_words * sizeof(uint16_t));
+    if (!row) {
+      return 1;
+    }
+    uint16_t* u0 = (uint16_t*)row;
+    uint16_t* v0 = u0 + (ptrdiff_t)src_tmp_stride * 2;
+    uint16_t* mid_u0 = v0 + (ptrdiff_t)src_tmp_stride * 2;
+    uint16_t* mid_v0 = mid_u0 + (ptrdiff_t)mid_tmp_stride * 2;
+    uint16_t* du = mid_v0 + (ptrdiff_t)mid_tmp_stride * 2;
+    uint16_t* dv = du + dst_tmp_stride;
+
+    for (j = 0; j < dst_height; ++j) {
+      SplitUVRow(src_uv, u0, v0, depth, src_row_pixels);
+      SplitUVRow(src_uv + src_stride, u0 + src_tmp_stride, v0 + src_tmp_stride,
+                 depth, src_row_pixels);
+      ScaleRowDown2BoxMid(u0, src_tmp_stride, mid_u0, mid_pixels);
+      ScaleRowDown2BoxMid(v0, src_tmp_stride, mid_v0, mid_pixels);
+
+      SplitUVRow(src_uv + src_stride * 2, u0, v0, depth, src_row_pixels);
+      SplitUVRow(src_uv + src_stride * 3, u0 + src_tmp_stride,
+                 v0 + src_tmp_stride, depth, src_row_pixels);
+      ScaleRowDown2BoxMid(u0, src_tmp_stride, mid_u0 + mid_tmp_stride,
+                          mid_pixels);
+      ScaleRowDown2BoxMid(v0, src_tmp_stride, mid_v0 + mid_tmp_stride,
+                          mid_pixels);
+
+      ScaleRowDown2BoxDst(mid_u0, mid_tmp_stride, du, dst_width);
+      ScaleRowDown2BoxDst(mid_v0, mid_tmp_stride, dv, dst_width);
+      MergeUVRow(du, dv, dst_uv, depth, dst_width);
+      src_uv += row_stride;
+      dst_uv += dst_stride;
+    }
+    free_aligned_buffer_64(row);
+  }
   return 0;
 }
 #endif  // HAS_SCALEUVDOWN4BOX
@@ -422,10 +1213,14 @@ static int ScaleUVBox(int src_width,
   // Sized on src_width to keep ScaleAddRow aligned.
   const int row_samples = src_width * 2;
   {
-    // Row accumulator, two uint16_t per source pixel.
-    align_buffer_64(row16, row_samples * 2);
+    // Row accumulator, two uint16_t per source pixel, plus two uint32_t per
+    // source pixel for large boxes.
+    const int large_box = ScaleBoxIsLarge(dx, dy);
+    const int row16_size = (row_samples * 2 + 63) & ~63;
+    align_buffer_64(row16, row16_size + (large_box ? row_samples * 4 : 0));
     if (!row16)
       return 1;
+    uint32_t* row32 = (uint32_t*)(row16 + row16_size);
     {
       void (*ScaleUVAddCols)(int dst_width, int boxheight, int x, int dx,
                              const uint16_t* src_uv, uint8_t* dst_uv) =
@@ -573,6 +1368,13 @@ static int ScaleUVBox(int src_width,
           uy = max_y;
         }
         boxheight = MIN1((int)(uy >> 16) - iy);
+        if (large_box) {
+          ScaleAddRows_Large_C(src, src_stride, boxheight, row_samples,
+                               (uint16_t*)(row16), row32, ScaleAddRow);
+          ScaleAddCols_Large_C(dst_width, boxheight, x, dx, 2, row32, dst_uv);
+          dst_uv += dst_stride;
+          continue;
+        }
         memset(row16, 0, row_samples * 2);
         for (k = 0; k < boxheight; ++k) {
           ScaleAddRow(src, (uint16_t*)(row16), row_samples);
@@ -602,8 +1404,19 @@ static void ScaleUVAddCols1_16_C(int dst_width,
                                  uint16_t* dst_uv) {
   int i, j;
   int boxwidth = MIN1(dx >> 16);
-  uint32_t scaleval = 65536 / (boxwidth * boxheight);
+  uint32_t scaleval = 65536u / (uint32_t)(boxwidth * boxheight);
   x >>= 16;
+  if (boxwidth == 3) {
+    const uint32_t* s = src_uv + (ptrdiff_t)x * 2;
+    for (i = 0; i < dst_width; ++i) {
+      uint32_t u = s[0] + s[2] + s[4];
+      uint32_t v = s[1] + s[3] + s[5];
+      s += 6;
+      *dst_uv++ = (uint16_t)((u * scaleval) >> 16);
+      *dst_uv++ = (uint16_t)((v * scaleval) >> 16);
+    }
+    return;
+  }
   for (i = 0; i < dst_width; ++i) {
     uint32_t u = 0;
     uint32_t v = 0;
@@ -626,8 +1439,8 @@ static void ScaleUVAddCols2_16_C(int dst_width,
   int i, j;
   int minboxwidth = dx >> 16;
   uint32_t scaletbl[2];
-  scaletbl[0] = 65536 / (MIN1(minboxwidth) * boxheight);
-  scaletbl[1] = 65536 / (MIN1(minboxwidth + 1) * boxheight);
+  scaletbl[0] = 65536u / (uint32_t)(MIN1(minboxwidth) * boxheight);
+  scaletbl[1] = 65536u / (uint32_t)(MIN1(minboxwidth + 1) * boxheight);
   for (i = 0; i < dst_width; ++i) {
     int ix = x >> 16;
     uint32_t u = 0;
@@ -658,52 +1471,72 @@ static int ScaleUVBox_16(int src_width,
                          int x,
                          int dx,
                          int y,
-                         int dy) {
+                         int dy,
+                         int depth) {
   int j, k;
   const uint32_t max_y = (uint32_t)src_height << 16;
+  const int large_box = ScaleBoxIsLarge(dx, dy);
   const int row_samples = src_width * 2;
-  {
-    // Row accumulator, two uint32_t per source UV pixel.
-    align_buffer_64(row32_buf, row_samples * (int)sizeof(uint32_t));
-    if (!row32_buf)
-      return 1;
-    {
-      uint32_t* row32 = (uint32_t*)row32_buf;
-      void (*ScaleUVAddCols)(int dst_width, int boxheight, int x, int dx,
-                             const uint32_t* src_uv, uint16_t* dst_uv) =
-          (dx & 0xffff) ? ScaleUVAddCols2_16_C : ScaleUVAddCols1_16_C;
-      void (*ScaleUVAddCols3)(int dst_width, int scaleval,
-                              const uint32_t* src_uv, uint16_t* dst_uv) =
-          (dx == 0x30000) ? ScaleUVAddCols3_16_C : NULL;
-      void (*ScaleAddRow)(const uint16_t* src_ptr, uint32_t* dst_ptr,
-                          int src_width) = ScaleAddRow_16_C;
-
-      uint32_t uy = y;
-      for (j = 0; j < dst_height; ++j) {
-        int boxheight;
-        int iy = uy >> 16;
-        const uint16_t* src = src_uv + iy * src_stride;
-        uy += dy;
-        if (uy > max_y) {
-          uy = max_y;
-        }
-        boxheight = MIN1((int)(uy >> 16) - iy);
-        memset(row32, 0, row_samples * sizeof(uint32_t));
-        for (k = 0; k < boxheight; ++k) {
-          ScaleAddRow(src, row32, row_samples);
-          src += src_stride;
-        }
-        if (ScaleUVAddCols3 && boxheight <= 21845) {
-          ScaleUVAddCols3(dst_width, 65536 / (3 * boxheight),
-                          row32 + (ptrdiff_t)(x >> 16) * 2, dst_uv);
-        } else {
-          ScaleUVAddCols(dst_width, boxheight, x, dx, row32, dst_uv);
-        }
-        dst_uv += dst_stride;
-      }
-    }
-    free_aligned_buffer_64(row32_buf);
+  const int dst_samples = dst_width * 2;
+  const int src_tmp_stride = (row_samples + 31) & ~31;
+  const int dst_tmp_stride = (dst_samples + 31) & ~31;
+  const size_t row32_bytes = (size_t)src_tmp_stride * sizeof(uint32_t);
+  const size_t lsb_bytes =
+      (depth < 16)
+          ? ((size_t)src_tmp_stride + (size_t)dst_tmp_stride) * sizeof(uint16_t)
+          : 0;
+  align_buffer_64(buf, row32_bytes + lsb_bytes);
+  if (!buf) {
+    return 1;
   }
+  {
+    uint32_t* row32 = (uint32_t*)buf;
+    uint16_t* src_lsb = (depth < 16) ? (uint16_t*)(buf + row32_bytes) : NULL;
+    uint16_t* dst_lsb = (depth < 16) ? (src_lsb + src_tmp_stride) : NULL;
+    void (*ScaleUVAddCols)(int dst_width, int boxheight, int x, int dx,
+                           const uint32_t* src_uv, uint16_t* dst_uv) =
+        (dx & 0xffff) ? ScaleUVAddCols2_16_C : ScaleUVAddCols1_16_C;
+    ScaleAddRow_16Func ScaleAddRow = GetScaleAddRow_16(row_samples);
+    DivideRow_16Func DivideRow =
+        (depth < 16) ? GetDivideRow_16(row_samples) : NULL;
+    MultiplyRow_16Func MultiplyRow =
+        (depth < 16) ? GetMultiplyRow_16(dst_samples) : NULL;
+    const int div_scale = 1 << depth;
+    const int mul_scale = 1 << (16 - depth);
+
+    uint32_t uy = y;
+    for (j = 0; j < dst_height; ++j) {
+      int boxheight;
+      int iy = uy >> 16;
+      const uint16_t* src = src_uv + iy * src_stride;
+      uint16_t* out_row = (depth < 16) ? dst_lsb : dst_uv;
+      uy += dy;
+      if (uy > max_y) {
+        uy = max_y;
+      }
+      boxheight = MIN1((int)(uy >> 16) - iy);
+      memset(row32, 0, (size_t)row_samples * sizeof(uint32_t));
+      for (k = 0; k < boxheight; ++k) {
+        if (depth < 16) {
+          DivideRow(src, src_lsb, div_scale, row_samples);
+          ScaleAddRow(src_lsb, row32, row_samples);
+        } else {
+          ScaleAddRow(src, row32, row_samples);
+        }
+        src += src_stride;
+      }
+      if (large_box) {
+        ScaleAddCols_Large_16_C(dst_width, boxheight, x, dx, 2, row32, out_row);
+      } else {
+        ScaleUVAddCols(dst_width, boxheight, x, dx, row32, out_row);
+      }
+      if (depth < 16) {
+        MultiplyRow(dst_lsb, dst_uv, mul_scale, dst_samples);
+      }
+      dst_uv += dst_stride;
+    }
+  }
+  free_aligned_buffer_64(buf);
   return 0;
 }
 #endif  // HAS_SCALEUVBOX
@@ -783,39 +1616,129 @@ static void ScaleUVDownEven(int src_width,
   }
 }
 
-static void ScaleUVDownEven_16(int src_width,
-                               int src_height,
-                               int dst_width,
-                               int dst_height,
-                               ptrdiff_t src_stride,
-                               ptrdiff_t dst_stride,
-                               const uint16_t* src_uv,
-                               uint16_t* dst_uv,
-                               int x,
-                               int dx,
-                               int y,
-                               int dy,
-                               enum FilterMode filtering) {
+static int ScaleUVDownEven_16(int src_width,
+                              int src_height,
+                              int dst_width,
+                              int dst_height,
+                              ptrdiff_t src_stride,
+                              ptrdiff_t dst_stride,
+                              const uint16_t* src_uv,
+                              uint16_t* dst_uv,
+                              int x,
+                              int dx,
+                              int y,
+                              int dy,
+                              enum FilterMode filtering,
+                              int depth) {
   int j;
   int col_step = dx >> 16;
   ptrdiff_t row_stride = (dy >> 16) * src_stride;
-  void (*ScaleUVRowDownEven)(const uint16_t* src_uv, ptrdiff_t src_stride,
-                             int src_step, uint16_t* dst_uv, int dst_width) =
-      filtering ? ScaleUVRowDownEvenBox_16_C : ScaleUVRowDownEven_16_C;
   (void)src_width;
   (void)src_height;
   assert(IS_ALIGNED(src_width, 2));
   assert(IS_ALIGNED(src_height, 2));
   src_uv += (y >> 16) * src_stride + (x >> 16) * 2;
 
-  if (filtering == kFilterLinear) {
-    src_stride = 0;
+  if (!filtering) {
+    // A 16-bit UV pixel is 4 bytes, identical to ARGB for point sampling.
+    void (*ScaleARGBRowDownEven)(const uint8_t* src_argb, ptrdiff_t src_stride,
+                                 int src_step, uint8_t* dst_argb,
+                                 int dst_width) = ScaleARGBRowDownEven_C;
+#if defined(HAS_SCALEARGBROWDOWNEVEN_AVX2)
+    if (TestCpuFlag(kCpuHasAVX2)) {
+      ScaleARGBRowDownEven = ScaleARGBRowDownEven_Any_AVX2;
+      if (IS_ALIGNED(dst_width, 8)) {
+        ScaleARGBRowDownEven = ScaleARGBRowDownEven_AVX2;
+      }
+    }
+#endif
+#if defined(HAS_SCALEARGBROWDOWNEVEN_NEON)
+    if (TestCpuFlag(kCpuHasNEON)) {
+      ScaleARGBRowDownEven = ScaleARGBRowDownEven_Any_NEON;
+      if (IS_ALIGNED(dst_width, 4)) {
+        ScaleARGBRowDownEven = ScaleARGBRowDownEven_NEON;
+      }
+    }
+#endif
+#if defined(HAS_SCALEARGBROWDOWNEVEN_LSX)
+    if (TestCpuFlag(kCpuHasLSX)) {
+      ScaleARGBRowDownEven = ScaleARGBRowDownEven_Any_LSX;
+      if (IS_ALIGNED(dst_width, 4)) {
+        ScaleARGBRowDownEven = ScaleARGBRowDownEven_LSX;
+      }
+    }
+#endif
+#if defined(HAS_SCALEARGBROWDOWNEVEN_LASX)
+    if (TestCpuFlag(kCpuHasLASX)) {
+      ScaleARGBRowDownEven = ScaleARGBRowDownEven_Any_LASX;
+      if (IS_ALIGNED(dst_width, 8)) {
+        ScaleARGBRowDownEven = ScaleARGBRowDownEven_LASX;
+      }
+    }
+#endif
+#if defined(HAS_SCALEARGBROWDOWNEVEN_RVV)
+    if (TestCpuFlag(kCpuHasRVV)) {
+      ScaleARGBRowDownEven = ScaleARGBRowDownEven_RVV;
+    }
+#endif
+#if defined(HAS_SCALEARGBROWDOWNEVEN_WASMSIMD)
+    if (TestCpuFlag(kCpuHasWASMSIMD)) {
+      ScaleARGBRowDownEven = ScaleARGBRowDownEven_Any_WASMSIMD;
+      if (IS_ALIGNED(dst_width, 4)) {
+        ScaleARGBRowDownEven = ScaleARGBRowDownEven_WASMSIMD;
+      }
+    }
+#endif
+    for (j = 0; j < dst_height; ++j) {
+      ScaleARGBRowDownEven((const uint8_t*)src_uv, 0, col_step,
+                           (uint8_t*)dst_uv, dst_width);
+      src_uv += row_stride;
+      dst_uv += dst_stride;
+    }
+    return 0;
   }
-  for (j = 0; j < dst_height; ++j) {
-    ScaleUVRowDownEven(src_uv, src_stride, col_step, dst_uv, dst_width);
-    src_uv += row_stride;
-    dst_uv += dst_stride;
+
+  {
+    const int read_width = (dst_width - 1) * col_step + 2;
+    const int src_tmp_stride = (read_width + 31) & ~31;
+    const int dst_tmp_stride = (dst_width + 31) & ~31;
+    const int src_rows = (filtering == kFilterLinear) ? 1 : 2;
+    const size_t buf_words =
+        (size_t)src_tmp_stride * 2 * src_rows + (size_t)dst_tmp_stride * 2;
+    align_buffer_64(row_buf, buf_words * sizeof(uint16_t));
+    if (!row_buf) {
+      return 1;
+    }
+    uint16_t* u0 = (uint16_t*)row_buf;
+    uint16_t* u1 = (filtering == kFilterLinear) ? u0 : u0 + src_tmp_stride;
+    uint16_t* v0 = u0 + (ptrdiff_t)src_tmp_stride * src_rows;
+    uint16_t* v1 = (filtering == kFilterLinear) ? v0 : v0 + src_tmp_stride;
+    uint16_t* du = v0 + (ptrdiff_t)src_tmp_stride * src_rows;
+    uint16_t* dv = du + dst_tmp_stride;
+    SplitUVRow_16Func SplitUVRow = GetSplitUVRow_16(read_width);
+    MergeUVRow_16Func MergeUVRow = GetMergeUVRow_16(dst_width);
+    for (j = 0; j < dst_height; ++j) {
+      int i;
+      SplitUVRow(src_uv, u0, v0, depth, read_width);
+      if (filtering != kFilterLinear) {
+        SplitUVRow(src_uv + src_stride, u1, v1, depth, read_width);
+      }
+      for (i = 0; i < dst_width; ++i) {
+        int s = i * col_step;
+        du[i] =
+            (uint16_t)(((uint32_t)u0[s] + u0[s + 1] + u1[s] + u1[s + 1] + 2) >>
+                       2);
+        dv[i] =
+            (uint16_t)(((uint32_t)v0[s] + v0[s + 1] + v1[s] + v1[s + 1] + 2) >>
+                       2);
+      }
+      MergeUVRow(du, dv, dst_uv, depth, dst_width);
+      src_uv += row_stride;
+      dst_uv += dst_stride;
+    }
+    free_aligned_buffer_64(row_buf);
   }
+  return 0;
 }
 #endif
 
@@ -839,8 +1762,7 @@ static int ScaleUVBilinearDown(int src_width,
                          ptrdiff_t src_stride, int dst_width,
                          int source_y_fraction) = InterpolateRow_C;
   void (*ScaleUVFilterCols)(uint8_t* dst_uv, const uint8_t* src_uv,
-                            int dst_width, int x, int dx) =
-      (src_width >= 32768) ? ScaleUVFilterCols64_C : ScaleUVFilterCols_C;
+                            int dst_width, int x, int dx) = ScaleUVFilterCols_C;
   int64_t xlast = x + (int64_t)(dst_width - 1) * dx;
   int64_t xl = (dx >= 0) ? x : xlast;
   int64_t xr = (dx >= 0) ? xlast : x;
@@ -959,28 +1881,35 @@ static int ScaleUVBilinearDown(int src_width,
     ScaleUVFilterCols = ScaleUVFilterCols_WASMSIMD;
   }
 #endif
-  // TODO(fbarchard): Consider not allocating row buffer for kFilterLinear.
-  // Allocate a row of UV.
   {
     const uint32_t max_y = (uint32_t)(src_height - 1) << 16;
     uint32_t uy = y;
+    if (uy > max_y) {
+      uy = max_y;
+    }
+    if (filtering == kFilterLinear) {
+      for (j = 0; j < dst_height; ++j) {
+        int yi = uy >> 16;
+        ScaleUVFilterCols(dst_uv, src_uv + yi * src_stride, dst_width, x, dx);
+        dst_uv += dst_stride;
+        uy += dy;
+        if (uy > max_y) {
+          uy = max_y;
+        }
+      }
+      return 0;
+    }
+    // Allocate a row of UV.
     // clip_src_width is already in bytes (2 per UV pixel).
     align_buffer_64(row, clip_src_width);
     if (!row)
       return 1;
-    if (uy > max_y) {
-      uy = max_y;
-    }
     for (j = 0; j < dst_height; ++j) {
       int yi = uy >> 16;
       const uint8_t* src = src_uv + yi * src_stride;
-      if (filtering == kFilterLinear) {
-        ScaleUVFilterCols(dst_uv, src, dst_width, x, dx);
-      } else {
-        int yf = (uy >> 8) & 255;
-        InterpolateRow(row, src, src_stride, clip_src_width, yf);
-        ScaleUVFilterCols(dst_uv, row, dst_width, x, dx);
-      }
+      int yf = (uy >> 8) & 255;
+      InterpolateRow(row, src, src_stride, clip_src_width, yf);
+      ScaleUVFilterCols(dst_uv, row, dst_width, x, dx);
       dst_uv += dst_stride;
       uy += dy;
       if (uy > max_y) {
@@ -1004,117 +1933,116 @@ static int ScaleUVBilinearDown_16(int src_width,
                                   int dx,
                                   int y,
                                   int dy,
-                                  enum FilterMode filtering) {
+                                  enum FilterMode filtering,
+                                  int depth) {
   int j;
-  void (*InterpolateRow)(uint16_t* dst_uv, const uint16_t* src_uv,
-                         ptrdiff_t src_stride, int dst_width,
-                         int source_y_fraction) = InterpolateRow_16_C;
-  void (*ScaleUVFilterCols)(uint16_t* dst_uv, const uint16_t* src_uv,
-                            int dst_width, int x, int dx) =
-      (src_width >= 32768) ? ScaleUVFilterCols64_16_C : ScaleUVFilterCols_16_C;
   int64_t xlast = x + (int64_t)(dst_width - 1) * dx;
   int64_t xl = (dx >= 0) ? x : xlast;
   int64_t xr = (dx >= 0) ? xlast : x;
-  int clip_src_width;
+  int clip_src_pixels;
   xl = (xl >> 16) & ~3;    // Left edge aligned.
   xr = (xr >> 16) + 1;     // Right most pixel used.  Bilinear uses 2 pixels.
   xr = (xr + 1 + 3) & ~3;  // 1 beyond 4 pixel aligned right most pixel.
   if (xr > src_width) {
     xr = src_width;
   }
-  clip_src_width = (int)(xr - xl) * 2;  // Width in uint16_t words.
+  clip_src_pixels = (int)(xr - xl);
   src_uv += xl * 2;
   x -= (int)(xl << 16);
-#if defined(HAS_INTERPOLATEROW_16_AVX2)
-  if (TestCpuFlag(kCpuHasAVX2)) {
-    InterpolateRow = InterpolateRow_16_Any_AVX2;
-    if (IS_ALIGNED(clip_src_width, 16)) {
-      InterpolateRow = InterpolateRow_16_AVX2;
-    }
-  }
-#endif
-#if defined(HAS_INTERPOLATEROW_16_AVX512BW)
-  if (TestCpuFlag(kCpuHasAVX512BW)) {
-    InterpolateRow = InterpolateRow_16_AVX512BW;
-  }
-#endif
-#if defined(HAS_INTERPOLATEROW_16_NEON)
-  if (TestCpuFlag(kCpuHasNEON)) {
-    InterpolateRow = InterpolateRow_16_Any_NEON;
-    if (IS_ALIGNED(clip_src_width, 8)) {
-      InterpolateRow = InterpolateRow_16_NEON;
-    }
-  }
-#endif
-#if defined(HAS_INTERPOLATEROW_16_SVE2)
-  if (TestCpuFlag(kCpuHasSVE2)) {
-    InterpolateRow = InterpolateRow_16_SVE2;
-  }
-#endif
-#if defined(HAS_INTERPOLATEROW_16_SME)
-  if (TestCpuFlag(kCpuHasSME)) {
-    InterpolateRow = InterpolateRow_16_SME;
-  }
-#endif
-#if defined(HAS_INTERPOLATEROW_16_HVX)
-  if (TestCpuFlag(kCpuHasHVX)) {
-    InterpolateRow = InterpolateRow_16_HVX;
-  }
-#endif
-#if defined(HAS_INTERPOLATEROW_16_RVV)
-  if (TestCpuFlag(kCpuHasRVV)) {
-    InterpolateRow = InterpolateRow_16_RVV;
-  }
-#endif
-#if defined(HAS_INTERPOLATEROW_16_WASMSIMD)
-  if (TestCpuFlag(kCpuHasWASMSIMD)) {
-    InterpolateRow = InterpolateRow_16_Any_WASMSIMD;
-    if (IS_ALIGNED(clip_src_width, 8)) {
-      InterpolateRow = InterpolateRow_16_WASMSIMD;
-    }
-  }
-#endif
-#if defined(HAS_INTERPOLATEROW_16_LSX)
-  if (TestCpuFlag(kCpuHasLSX)) {
-    InterpolateRow = InterpolateRow_16_Any_LSX;
-    if (IS_ALIGNED(clip_src_width, 8)) {
-      InterpolateRow = InterpolateRow_16_LSX;
-    }
-  }
-#endif
-#if defined(HAS_INTERPOLATEROW_16_LASX)
-  if (TestCpuFlag(kCpuHasLASX)) {
-    InterpolateRow = InterpolateRow_16_Any_LASX;
-    if (IS_ALIGNED(clip_src_width, 16)) {
-      InterpolateRow = InterpolateRow_16_LASX;
-    }
-  }
-#endif
-  // Allocate a row of 16-bit UV.
   {
     const uint32_t max_y = (uint32_t)(src_height - 1) << 16;
     uint32_t uy = y;
-    align_buffer_64(row, clip_src_width * (int)sizeof(uint16_t));
-    if (!row)
+    // +1 extra slot so ScaleFilterCols_16_C can safely read src[xi + 1] when
+    // xi == clip_src_pixels - 1 and xf == 0.
+    const int src_tmp_stride = (clip_src_pixels + 1 + 31) & ~31;
+    const int dst_tmp_stride = (dst_width + 31) & ~31;
+    const int src_rows = (filtering == kFilterLinear) ? 1 : 3;
+    const size_t buf_words =
+        (size_t)src_tmp_stride * 2 * src_rows + (size_t)dst_tmp_stride * 2;
+    align_buffer_64(row, buf_words * sizeof(uint16_t));
+    if (!row) {
       return 1;
-    uint16_t* row16 = (uint16_t*)row;
+    }
+    uint16_t* u0 = (uint16_t*)row;
+    uint16_t* v0 = u0 + (ptrdiff_t)src_tmp_stride * src_rows;
+    uint16_t* du = v0 + (ptrdiff_t)src_tmp_stride * src_rows;
+    uint16_t* dv = du + dst_tmp_stride;
+    SplitUVRow_16Func SplitUVRow = GetSplitUVRow_16(clip_src_pixels);
+    InterpolateRow_16Func InterpolateRow =
+        GetInterpolateRow_16(clip_src_pixels);
+    MergeUVRow_16Func MergeUVRow = GetMergeUVRow_16(dst_width);
+    ScaleFilterCols_16Func ScaleFilterCols = GetScaleFilterCols_16();
+
     if (uy > max_y) {
       uy = max_y;
     }
-    for (j = 0; j < dst_height; ++j) {
-      int yi = uy >> 16;
-      const uint16_t* src = src_uv + yi * src_stride;
-      if (filtering == kFilterLinear) {
-        ScaleUVFilterCols(dst_uv, src, dst_width, x, dx);
-      } else {
-        int yf = (uy >> 8) & 255;
-        InterpolateRow(row16, src, src_stride, clip_src_width, yf);
-        ScaleUVFilterCols(dst_uv, row16, dst_width, x, dx);
+    if (filtering == kFilterLinear) {
+      for (j = 0; j < dst_height; ++j) {
+        int yi = uy >> 16;
+        SplitUVRow(src_uv + yi * src_stride, u0, v0, depth, clip_src_pixels);
+        u0[clip_src_pixels] = u0[clip_src_pixels - 1];
+        v0[clip_src_pixels] = v0[clip_src_pixels - 1];
+        ScaleFilterCols(du, u0, dst_width, x, dx);
+        ScaleFilterCols(dv, v0, dst_width, x, dx);
+        MergeUVRow(du, dv, dst_uv, depth, dst_width);
+        dst_uv += dst_stride;
+        uy += dy;
+        if (uy > max_y) {
+          uy = max_y;
+        }
       }
-      dst_uv += dst_stride;
-      uy += dy;
-      if (uy > max_y) {
-        uy = max_y;
+      free_aligned_buffer_64(row);
+      return 0;
+    }
+    {
+      uint16_t* u1 = u0 + src_tmp_stride;
+      uint16_t* u_interp = u1 + src_tmp_stride;
+      uint16_t* v1 = v0 + src_tmp_stride;
+      uint16_t* v_interp = v1 + src_tmp_stride;
+      int s0_y = -2;
+      int s1_y = -2;
+      for (j = 0; j < dst_height; ++j) {
+        int yi = uy >> 16;
+        const uint16_t* src = src_uv + yi * src_stride;
+        int yf = (uy >> 8) & 255;
+        if (yi != s0_y) {
+          if (yi == s1_y) {
+            uint16_t* tmp = u0;
+            u0 = u1;
+            u1 = tmp;
+            tmp = v0;
+            v0 = v1;
+            v1 = tmp;
+            s1_y = s0_y;
+            s0_y = yi;
+          } else {
+            SplitUVRow(src, u0, v0, depth, clip_src_pixels);
+            s0_y = yi;
+          }
+        }
+        if (yf != 0) {
+          if (yi + 1 != s1_y) {
+            SplitUVRow(src + src_stride, u1, v1, depth, clip_src_pixels);
+            s1_y = yi + 1;
+          }
+          InterpolateRow(u_interp, u0, u1 - u0, clip_src_pixels, yf);
+          InterpolateRow(v_interp, v0, v1 - v0, clip_src_pixels, yf);
+          u_interp[clip_src_pixels] = u_interp[clip_src_pixels - 1];
+          v_interp[clip_src_pixels] = v_interp[clip_src_pixels - 1];
+          ScaleFilterCols(du, u_interp, dst_width, x, dx);
+          ScaleFilterCols(dv, v_interp, dst_width, x, dx);
+        } else {
+          u0[clip_src_pixels] = u0[clip_src_pixels - 1];
+          v0[clip_src_pixels] = v0[clip_src_pixels - 1];
+          ScaleFilterCols(du, u0, dst_width, x, dx);
+          ScaleFilterCols(dv, v0, dst_width, x, dx);
+        }
+        MergeUVRow(du, dv, dst_uv, depth, dst_width);
+        dst_uv += dst_stride;
+        uy += dy;
+        if (uy > max_y) {
+          uy = max_y;
+        }
       }
     }
     free_aligned_buffer_64(row);
@@ -1143,6 +2071,7 @@ static int ScaleUVBilinearUp(int src_width,
   assert(dst_width > 0);
   assert(dst_height > 0);
   assert(dy <= 65536);
+  (void)src_width;
 
   int j;
   void (*InterpolateRow)(uint8_t* dst_uv, const uint8_t* src_uv,
@@ -1218,9 +2147,6 @@ static int ScaleUVBilinearUp(int src_width,
     }
   }
 #endif
-  if (src_width >= 32768) {
-    ScaleUVFilterCols = filtering ? ScaleUVFilterCols64_C : ScaleUVCols64_C;
-  }
 #if defined(HAS_SCALEUVFILTERCOLS_AVX2)
   if (filtering && TestCpuFlag(kCpuHasAVX2) && src_width < 32768) {
     ScaleUVFilterCols = ScaleUVFilterCols_AVX2;
@@ -1342,7 +2268,8 @@ static int ScaleUVBilinearUp_16(int src_width,
                                 int dx,
                                 int y,
                                 int dy,
-                                enum FilterMode filtering) {
+                                enum FilterMode filtering,
+                                int depth) {
   assert(src_width > 0);
   assert(src_height > 0);
   assert(dst_width > 0);
@@ -1350,87 +2277,21 @@ static int ScaleUVBilinearUp_16(int src_width,
   assert(dy <= 65536);
 
   int j;
-  void (*InterpolateRow)(uint16_t* dst_uv, const uint16_t* src_uv,
-                         ptrdiff_t src_stride, int dst_width,
-                         int source_y_fraction) = InterpolateRow_16_C;
-  void (*ScaleUVFilterCols)(uint16_t* dst_uv, const uint16_t* src_uv,
-                            int dst_width, int x, int dx) =
-      filtering ? ScaleUVFilterCols_16_C : ScaleUVCols_16_C;
+  int64_t xlast = x + (int64_t)(dst_width - 1) * dx;
+  int64_t xl = (dx >= 0) ? x : xlast;
+  int64_t xr = (dx >= 0) ? xlast : x;
+  int clip_src_pixels;
+  xl = (xl >> 16) & ~3;
+  xr = (xr >> 16) + 2;
+  if (xr > src_width) {
+    xr = src_width;
+  }
+  clip_src_pixels = (int)(xr - xl);
+  src_uv += xl * 2;
+  x -= (int)(xl << 16);
+
   const uint32_t max_y = (uint32_t)(src_height - 1) << 16;
   uint32_t uy = y;
-#if defined(HAS_INTERPOLATEROW_16_AVX2)
-  if (TestCpuFlag(kCpuHasAVX2)) {
-    InterpolateRow = InterpolateRow_16_Any_AVX2;
-    if (IS_ALIGNED(dst_width, 8)) {
-      InterpolateRow = InterpolateRow_16_AVX2;
-    }
-  }
-#endif
-#if defined(HAS_INTERPOLATEROW_16_AVX512BW)
-  if (TestCpuFlag(kCpuHasAVX512BW)) {
-    InterpolateRow = InterpolateRow_16_AVX512BW;
-  }
-#endif
-#if defined(HAS_INTERPOLATEROW_16_NEON)
-  if (TestCpuFlag(kCpuHasNEON)) {
-    InterpolateRow = InterpolateRow_16_Any_NEON;
-    if (IS_ALIGNED(dst_width, 4)) {
-      InterpolateRow = InterpolateRow_16_NEON;
-    }
-  }
-#endif
-#if defined(HAS_INTERPOLATEROW_16_SVE2)
-  if (TestCpuFlag(kCpuHasSVE2)) {
-    InterpolateRow = InterpolateRow_16_SVE2;
-  }
-#endif
-#if defined(HAS_INTERPOLATEROW_16_SME)
-  if (TestCpuFlag(kCpuHasSME)) {
-    InterpolateRow = InterpolateRow_16_SME;
-  }
-#endif
-#if defined(HAS_INTERPOLATEROW_16_HVX)
-  if (TestCpuFlag(kCpuHasHVX)) {
-    InterpolateRow = InterpolateRow_16_HVX;
-  }
-#endif
-#if defined(HAS_INTERPOLATEROW_16_RVV)
-  if (TestCpuFlag(kCpuHasRVV)) {
-    InterpolateRow = InterpolateRow_16_RVV;
-  }
-#endif
-#if defined(HAS_INTERPOLATEROW_16_WASMSIMD)
-  if (TestCpuFlag(kCpuHasWASMSIMD)) {
-    InterpolateRow = InterpolateRow_16_Any_WASMSIMD;
-    if (IS_ALIGNED(dst_width, 4)) {
-      InterpolateRow = InterpolateRow_16_WASMSIMD;
-    }
-  }
-#endif
-#if defined(HAS_INTERPOLATEROW_16_LSX)
-  if (TestCpuFlag(kCpuHasLSX)) {
-    InterpolateRow = InterpolateRow_16_Any_LSX;
-    if (IS_ALIGNED(dst_width, 4)) {
-      InterpolateRow = InterpolateRow_16_LSX;
-    }
-  }
-#endif
-#if defined(HAS_INTERPOLATEROW_16_LASX)
-  if (TestCpuFlag(kCpuHasLASX)) {
-    InterpolateRow = InterpolateRow_16_Any_LASX;
-    if (IS_ALIGNED(dst_width, 8)) {
-      InterpolateRow = InterpolateRow_16_LASX;
-    }
-  }
-#endif
-  if (src_width >= 32768) {
-    ScaleUVFilterCols =
-        filtering ? ScaleUVFilterCols64_16_C : ScaleUVCols64_16_C;
-  }
-  if (!filtering && src_width * 2 == dst_width && x < 0x8000) {
-    ScaleUVFilterCols = ScaleUVColsUp2_16_C;
-  }
-
   if (uy > max_y) {
     uy = max_y;
   }
@@ -1438,22 +2299,42 @@ static int ScaleUVBilinearUp_16(int src_width,
   {
     int yi = uy >> 16;
     const uint16_t* src = src_uv + yi * src_stride;
-
-    // Allocate 2 rows of 16-bit UV.
-    const int row_stride_words = (dst_width * 2 + 15) & ~15;
-    align_buffer_64(row, row_stride_words * 2 * (int)sizeof(uint16_t));
-    if (!row)
+    // +1 extra slot for ScaleFilterCols_16_C right-edge clamp read.
+    const int src_tmp_stride = (clip_src_pixels + 1 + 31) & ~31;
+    const int dst_tmp_stride = (dst_width + 31) & ~31;
+    const size_t buf_words =
+        (size_t)src_tmp_stride * 2 + (size_t)dst_tmp_stride * 6;
+    align_buffer_64(row, buf_words * sizeof(uint16_t));
+    if (!row) {
       return 1;
+    }
 
-    uint16_t* rowptr = (uint16_t*)row;
-    ptrdiff_t rowstride = row_stride_words;
+    uint16_t* src_u = (uint16_t*)row;
+    uint16_t* src_v = src_u + src_tmp_stride;
+    uint16_t* rowptr_u = src_v + src_tmp_stride;
+    uint16_t* rowptr_v = rowptr_u + (ptrdiff_t)dst_tmp_stride * 2;
+    uint16_t* out_u = rowptr_v + (ptrdiff_t)dst_tmp_stride * 2;
+    uint16_t* out_v = out_u + dst_tmp_stride;
+    ptrdiff_t rowstride = dst_tmp_stride;
     int lasty = yi;
+    SplitUVRow_16Func SplitUVRow = GetSplitUVRow_16(clip_src_pixels);
+    InterpolateRow_16Func InterpolateRow = GetInterpolateRow_16(dst_width);
+    MergeUVRow_16Func MergeUVRow = GetMergeUVRow_16(dst_width);
+    ScaleFilterCols_16Func ScaleFilterCols = GetScaleFilterCols_16();
 
-    ScaleUVFilterCols(rowptr, src, dst_width, x, dx);
+    SplitUVRow(src, src_u, src_v, depth, clip_src_pixels);
+    src_u[clip_src_pixels] = src_u[clip_src_pixels - 1];
+    src_v[clip_src_pixels] = src_v[clip_src_pixels - 1];
+    ScaleFilterCols(rowptr_u, src_u, dst_width, x, dx);
+    ScaleFilterCols(rowptr_v, src_v, dst_width, x, dx);
     if (src_height > 1) {
       src += src_stride;
     }
-    ScaleUVFilterCols(rowptr + rowstride, src, dst_width, x, dx);
+    SplitUVRow(src, src_u, src_v, depth, clip_src_pixels);
+    src_u[clip_src_pixels] = src_u[clip_src_pixels - 1];
+    src_v[clip_src_pixels] = src_v[clip_src_pixels - 1];
+    ScaleFilterCols(rowptr_u + rowstride, src_u, dst_width, x, dx);
+    ScaleFilterCols(rowptr_v + rowstride, src_v, dst_width, x, dx);
     if (src_height > 2) {
       src += src_stride;
     }
@@ -1464,8 +2345,13 @@ static int ScaleUVBilinearUp_16(int src_width,
       }
       yi = uy >> 16;
       if (yi != lasty) {
-        ScaleUVFilterCols(rowptr, src, dst_width, x, dx);
-        rowptr += rowstride;
+        SplitUVRow(src, src_u, src_v, depth, clip_src_pixels);
+        src_u[clip_src_pixels] = src_u[clip_src_pixels - 1];
+        src_v[clip_src_pixels] = src_v[clip_src_pixels - 1];
+        ScaleFilterCols(rowptr_u, src_u, dst_width, x, dx);
+        ScaleFilterCols(rowptr_v, src_v, dst_width, x, dx);
+        rowptr_u += rowstride;
+        rowptr_v += rowstride;
         rowstride = -rowstride;
         lasty = yi;
         if ((uy + 65536) < max_y) {
@@ -1473,10 +2359,12 @@ static int ScaleUVBilinearUp_16(int src_width,
         }
       }
       if (filtering == kFilterLinear) {
-        InterpolateRow(dst_uv, rowptr, 0, dst_width * 2, 0);
+        MergeUVRow(rowptr_u, rowptr_v, dst_uv, depth, dst_width);
       } else {
         int yf = (uy >> 8) & 255;
-        InterpolateRow(dst_uv, rowptr, rowstride, dst_width * 2, yf);
+        InterpolateRow(out_u, rowptr_u, rowstride, dst_width, yf);
+        InterpolateRow(out_v, rowptr_v, rowstride, dst_width, yf);
+        MergeUVRow(out_u, out_v, dst_uv, depth, dst_width);
       }
       dst_uv += dst_stride;
       uy += dy;
@@ -1635,106 +2523,284 @@ static void ScaleUVBilinearUp2(int src_width,
 // This is an optimized version for scaling up a plane to 2 times of
 // its original width, using linear interpolation.
 // This is used to scale U and V planes of P210 to P410.
-static void ScaleUVLinearUp2_16(int src_width,
-                                int src_height,
-                                int dst_width,
-                                int dst_height,
-                                ptrdiff_t src_stride,
-                                ptrdiff_t dst_stride,
-                                const uint16_t* src_uv,
-                                uint16_t* dst_uv) {
-  void (*ScaleRowUp)(const uint16_t* src_uv, uint16_t* dst_uv, int dst_width) =
-      ScaleUVRowUp2_Linear_16_Any_C;
+static int ScaleUVLinearUp2_16(int src_width,
+                               int src_height,
+                               int dst_width,
+                               int dst_height,
+                               ptrdiff_t src_stride,
+                               ptrdiff_t dst_stride,
+                               const uint16_t* src_uv,
+                               uint16_t* dst_uv,
+                               int depth) {
   int i;
 
   // This function can only scale up by 2 times horizontally.
-  (void)src_width;
   assert(src_width == ((dst_width + 1) / 2));
 
+  if (depth == 16) {
+    void (*ScaleRowUp)(const uint16_t* src_uv, uint16_t* dst_uv,
+                       int dst_width) = ScaleUVRowUp2_Linear_16_Any_C;
 #ifdef HAS_SCALEUVROWUP2_LINEAR_16_SSE41
-  if (TestCpuFlag(kCpuHasSSE41)) {
-    ScaleRowUp = ScaleUVRowUp2_Linear_16_Any_SSE41;
-  }
-#endif
-
-#ifdef HAS_SCALEUVROWUP2_LINEAR_16_AVX2
-  if (TestCpuFlag(kCpuHasAVX2)) {
-    ScaleRowUp = ScaleUVRowUp2_Linear_16_Any_AVX2;
-  }
-#endif
-
-#ifdef HAS_SCALEUVROWUP2_LINEAR_16_NEON
-  if (TestCpuFlag(kCpuHasNEON)) {
-    ScaleRowUp = ScaleUVRowUp2_Linear_16_Any_NEON;
-  }
-#endif
-
-  if (dst_height == 1) {
-    ScaleRowUp(src_uv + ((src_height - 1) / 2) * src_stride, dst_uv, dst_width);
-  } else {
-    uint32_t uy = (1 << 15) - 1;
-    int dy = FixedDiv(src_height - 1, dst_height - 1);
-    for (i = 0; i < dst_height; ++i) {
-      int yi = uy >> 16;
-      ScaleRowUp(src_uv + yi * src_stride, dst_uv, dst_width);
-      dst_uv += dst_stride;
-      uy += dy;
+    if (TestCpuFlag(kCpuHasSSE41)) {
+      ScaleRowUp = ScaleUVRowUp2_Linear_16_Any_SSE41;
     }
+#endif
+#ifdef HAS_SCALEUVROWUP2_LINEAR_16_AVX2
+    if (TestCpuFlag(kCpuHasAVX2)) {
+      ScaleRowUp = ScaleUVRowUp2_Linear_16_Any_AVX2;
+    }
+#endif
+#ifdef HAS_SCALEUVROWUP2_LINEAR_16_NEON
+    if (TestCpuFlag(kCpuHasNEON)) {
+      ScaleRowUp = ScaleUVRowUp2_Linear_16_Any_NEON;
+    }
+#endif
+    if (dst_height == 1) {
+      ScaleRowUp(src_uv + ((src_height - 1) / 2) * src_stride, dst_uv,
+                 dst_width);
+    } else {
+      uint32_t uy = (1 << 15) - 1;
+      int dy = FixedDiv(src_height - 1, dst_height - 1);
+      for (i = 0; i < dst_height; ++i) {
+        int yi = uy >> 16;
+        ScaleRowUp(src_uv + yi * src_stride, dst_uv, dst_width);
+        dst_uv += dst_stride;
+        uy += dy;
+      }
+    }
+    return 0;
   }
+
+  {
+    void (*ScaleRowUp)(const uint16_t* src_ptr, uint16_t* dst_ptr,
+                       int dst_width) = ScaleRowUp2_Linear_16_Any_C;
+#ifdef HAS_SCALEROWUP2_LINEAR_16_SSE2
+    if (TestCpuFlag(kCpuHasSSE2)) {
+      ScaleRowUp = ScaleRowUp2_Linear_16_Any_SSE2;
+    }
+#endif
+#ifdef HAS_SCALEROWUP2_LINEAR_16_AVX2
+    if (TestCpuFlag(kCpuHasAVX2)) {
+      ScaleRowUp = ScaleRowUp2_Linear_16_Any_AVX2;
+    }
+#endif
+#ifdef HAS_SCALEROWUP2_LINEAR_16_NEON
+    if (TestCpuFlag(kCpuHasNEON)) {
+      ScaleRowUp = ScaleRowUp2_Linear_16_Any_NEON;
+    }
+#endif
+    const int src_tmp_stride = (src_width + 31) & ~31;
+    const int dst_tmp_stride = (dst_width + 31) & ~31;
+    const size_t buf_words =
+        (size_t)src_tmp_stride * 2 + (size_t)dst_tmp_stride * 2;
+    align_buffer_64(row_buf, buf_words * sizeof(uint16_t));
+    if (!row_buf) {
+      return 1;
+    }
+    uint16_t* su = (uint16_t*)row_buf;
+    uint16_t* sv = su + src_tmp_stride;
+    uint16_t* du = sv + src_tmp_stride;
+    uint16_t* dv = du + dst_tmp_stride;
+    SplitUVRow_16Func SplitUVRow = GetSplitUVRow_16(src_width);
+    MergeUVRow_16Func MergeUVRow = GetMergeUVRow_16(dst_width);
+
+    if (dst_height == 1) {
+      SplitUVRow(src_uv + ((src_height - 1) / 2) * src_stride, su, sv, depth,
+                 src_width);
+      ScaleRowUp(su, du, dst_width);
+      ScaleRowUp(sv, dv, dst_width);
+      MergeUVRow(du, dv, dst_uv, depth, dst_width);
+    } else {
+      uint32_t uy = (1 << 15) - 1;
+      int dy = FixedDiv(src_height - 1, dst_height - 1);
+      for (i = 0; i < dst_height; ++i) {
+        int yi = uy >> 16;
+        SplitUVRow(src_uv + yi * src_stride, su, sv, depth, src_width);
+        ScaleRowUp(su, du, dst_width);
+        ScaleRowUp(sv, dv, dst_width);
+        MergeUVRow(du, dv, dst_uv, depth, dst_width);
+        dst_uv += dst_stride;
+        uy += dy;
+      }
+    }
+    free_aligned_buffer_64(row_buf);
+  }
+  return 0;
 }
 
 // Scale 16 bit UV, up by 2 times.
 // This is an optimized version for scaling up a plane to 2 times of
 // its original size, using bilinear interpolation.
 // This is used to scale U and V planes of P010 to P410.
-static void ScaleUVBilinearUp2_16(int src_width,
-                                  int src_height,
-                                  int dst_width,
-                                  int dst_height,
-                                  ptrdiff_t src_stride,
-                                  ptrdiff_t dst_stride,
-                                  const uint16_t* src_ptr,
-                                  uint16_t* dst_ptr) {
-  void (*Scale2RowUp)(const uint16_t* src_ptr, ptrdiff_t src_stride,
-                      uint16_t* dst_ptr, ptrdiff_t dst_stride, int dst_width) =
-      ScaleUVRowUp2_Bilinear_16_Any_C;
+static int ScaleUVBilinearUp2_16(int src_width,
+                                 int src_height,
+                                 int dst_width,
+                                 int dst_height,
+                                 ptrdiff_t src_stride,
+                                 ptrdiff_t dst_stride,
+                                 const uint16_t* src_ptr,
+                                 uint16_t* dst_ptr,
+                                 int depth) {
   int x;
 
   // This function can only scale up by 2 times.
-  (void)src_width;
   assert(src_width == ((dst_width + 1) / 2));
   assert(src_height == ((dst_height + 1) / 2));
 
+  if (depth == 16) {
+    void (*Scale2RowUp)(const uint16_t* src_ptr, ptrdiff_t src_stride,
+                        uint16_t* dst_ptr, ptrdiff_t dst_stride,
+                        int dst_width) = ScaleUVRowUp2_Bilinear_16_Any_C;
 #ifdef HAS_SCALEUVROWUP2_BILINEAR_16_SSE41
-  if (TestCpuFlag(kCpuHasSSE41)) {
-    Scale2RowUp = ScaleUVRowUp2_Bilinear_16_Any_SSE41;
-  }
+    if (TestCpuFlag(kCpuHasSSE41)) {
+      Scale2RowUp = ScaleUVRowUp2_Bilinear_16_Any_SSE41;
+    }
 #endif
-
 #ifdef HAS_SCALEUVROWUP2_BILINEAR_16_AVX2
-  if (TestCpuFlag(kCpuHasAVX2)) {
-    Scale2RowUp = ScaleUVRowUp2_Bilinear_16_Any_AVX2;
-  }
+    if (TestCpuFlag(kCpuHasAVX2)) {
+      Scale2RowUp = ScaleUVRowUp2_Bilinear_16_Any_AVX2;
+    }
 #endif
-
 #ifdef HAS_SCALEUVROWUP2_BILINEAR_16_NEON
-  if (TestCpuFlag(kCpuHasNEON)) {
-    Scale2RowUp = ScaleUVRowUp2_Bilinear_16_Any_NEON;
-  }
+    if (TestCpuFlag(kCpuHasNEON)) {
+      Scale2RowUp = ScaleUVRowUp2_Bilinear_16_Any_NEON;
+    }
 #endif
-
-  Scale2RowUp(src_ptr, 0, dst_ptr, 0, dst_width);
-  dst_ptr += dst_stride;
-  for (x = 0; x < src_height - 1; ++x) {
-    Scale2RowUp(src_ptr, src_stride, dst_ptr, dst_stride, dst_width);
-    src_ptr += src_stride;
-    // TODO(fbarchard): Test performance of writing one row of destination at a
-    // time.
-    dst_ptr += 2 * dst_stride;
-  }
-  if (!(dst_height & 1)) {
     Scale2RowUp(src_ptr, 0, dst_ptr, 0, dst_width);
+    dst_ptr += dst_stride;
+    for (x = 0; x < src_height - 1; ++x) {
+      Scale2RowUp(src_ptr, src_stride, dst_ptr, dst_stride, dst_width);
+      src_ptr += src_stride;
+      dst_ptr += 2 * dst_stride;
+    }
+    if (!(dst_height & 1)) {
+      Scale2RowUp(src_ptr, 0, dst_ptr, 0, dst_width);
+    }
+    return 0;
   }
+
+  {
+    void (*Scale2RowUp)(const uint16_t* src_ptr, ptrdiff_t src_stride,
+                        uint16_t* dst_ptr, ptrdiff_t dst_stride,
+                        int dst_width) = ScaleRowUp2_Bilinear_16_Any_C;
+#ifdef HAS_SCALEROWUP2_BILINEAR_16_SSE2
+    if (TestCpuFlag(kCpuHasSSE2)) {
+      Scale2RowUp = ScaleRowUp2_Bilinear_16_Any_SSE2;
+    }
+#endif
+#ifdef HAS_SCALEROWUP2_BILINEAR_16_AVX2
+    if (TestCpuFlag(kCpuHasAVX2)) {
+      Scale2RowUp = ScaleRowUp2_Bilinear_16_Any_AVX2;
+    }
+#endif
+#ifdef HAS_SCALEROWUP2_BILINEAR_16_NEON
+    if (TestCpuFlag(kCpuHasNEON)) {
+      Scale2RowUp = ScaleRowUp2_Bilinear_16_Any_NEON;
+    }
+#endif
+    const int src_tmp_stride = (src_width + 31) & ~31;
+    const int dst_tmp_stride = (dst_width + 31) & ~31;
+    const size_t buf_words =
+        (size_t)src_tmp_stride * 4 + (size_t)dst_tmp_stride * 4;
+    align_buffer_64(row_buf, buf_words * sizeof(uint16_t));
+    if (!row_buf) {
+      return 1;
+    }
+    uint16_t* u0 = (uint16_t*)row_buf;
+    uint16_t* u1 = u0 + src_tmp_stride;
+    uint16_t* v0 = u1 + src_tmp_stride;
+    uint16_t* v1 = v0 + src_tmp_stride;
+    uint16_t* du0 = v1 + src_tmp_stride;
+    uint16_t* du1 = du0 + dst_tmp_stride;
+    uint16_t* dv0 = du1 + dst_tmp_stride;
+    uint16_t* dv1 = dv0 + dst_tmp_stride;
+    SplitUVRow_16Func SplitUVRow = GetSplitUVRow_16(src_width);
+    MergeUVRow_16Func MergeUVRow = GetMergeUVRow_16(dst_width);
+
+    SplitUVRow(src_ptr, u0, v0, depth, src_width);
+    Scale2RowUp(u0, 0, du0, 0, dst_width);
+    Scale2RowUp(v0, 0, dv0, 0, dst_width);
+    MergeUVRow(du0, dv0, dst_ptr, depth, dst_width);
+    dst_ptr += dst_stride;
+    for (x = 0; x < src_height - 1; ++x) {
+      src_ptr += src_stride;
+      SplitUVRow(src_ptr, u1, v1, depth, src_width);
+      Scale2RowUp(u0, src_tmp_stride, du0, dst_tmp_stride, dst_width);
+      Scale2RowUp(v0, src_tmp_stride, dv0, dst_tmp_stride, dst_width);
+      MergeUVRow(du0, dv0, dst_ptr, depth, dst_width);
+      MergeUVRow(du1, dv1, dst_ptr + dst_stride, depth, dst_width);
+      dst_ptr += 2 * dst_stride;
+      memcpy(u0, u1, (size_t)src_width * sizeof(uint16_t));
+      memcpy(v0, v1, (size_t)src_width * sizeof(uint16_t));
+    }
+    if (!(dst_height & 1)) {
+      Scale2RowUp(u0, 0, du0, 0, dst_width);
+      Scale2RowUp(v0, 0, dv0, 0, dst_width);
+      MergeUVRow(du0, dv0, dst_ptr, depth, dst_width);
+    }
+    free_aligned_buffer_64(row_buf);
+  }
+  return 0;
+}
+
+static int ScaleUVVertical_16_Depth(int src_height,
+                                    int dst_width,
+                                    int dst_height,
+                                    ptrdiff_t src_stride,
+                                    ptrdiff_t dst_stride,
+                                    const uint16_t* src_uv,
+                                    uint16_t* dst_uv,
+                                    int x,
+                                    int y,
+                                    int dy,
+                                    int depth) {
+  const int dst_width_words = dst_width * 2;
+  const int row_tmp_stride = (dst_width_words + 31) & ~31;
+  const int div_scale = 1 << depth;
+  const int mul_scale = 1 << (16 - depth);
+  int64_t max_y = 0;
+  int64_t y64 = y;
+  int j;
+  if (src_height > 1) {
+    max_y = (((int64_t)src_height - 1) << 16) - 1;
+  }
+  src_uv += (x >> 16) * 2;
+  align_buffer_64(row_buf, (size_t)row_tmp_stride * 3 * sizeof(uint16_t));
+  if (!row_buf) {
+    return 1;
+  }
+  {
+    uint16_t* row0 = (uint16_t*)row_buf;
+    uint16_t* row1 = row0 + row_tmp_stride;
+    uint16_t* out = row1 + row_tmp_stride;
+    DivideRow_16Func DivideRow = GetDivideRow_16(dst_width_words);
+    InterpolateRow_16Func InterpolateRow =
+        GetInterpolateRow_16(dst_width_words);
+    MultiplyRow_16Func MultiplyRow = GetMultiplyRow_16(dst_width_words);
+    for (j = 0; j < dst_height; ++j) {
+      int yi;
+      int yf;
+      const uint16_t* src;
+      if (y64 > max_y) {
+        y64 = max_y;
+      }
+      yi = (int)(y64 >> 16);
+      yf = (int)((y64 >> 8) & 255);
+      src = src_uv + (ptrdiff_t)yi * src_stride;
+      DivideRow(src, row0, div_scale, dst_width_words);
+      if (yf != 0) {
+        DivideRow(src + src_stride, row1, div_scale, dst_width_words);
+        InterpolateRow(out, row0, row_tmp_stride, dst_width_words, yf);
+        MultiplyRow(out, dst_uv, mul_scale, dst_width_words);
+      } else {
+        MultiplyRow(row0, dst_uv, mul_scale, dst_width_words);
+      }
+      dst_uv += dst_stride;
+      y64 += dy;
+    }
+  }
+  free_aligned_buffer_64(row_buf);
+  return 0;
 }
 
 // Scale UV to/from any dimensions, without interpolation.
@@ -1755,20 +2821,21 @@ static void ScaleUVSimple(int src_width,
                           int y,
                           int dy) {
   int j;
+  const int64_t max_y = (int64_t)(src_height - 1) << 16;
   void (*ScaleUVCols)(uint8_t* dst_uv, const uint8_t* src_uv, int dst_width,
-                      int x, int dx) =
-      (src_width >= 32768) ? ScaleUVCols64_C : ScaleUVCols_C;
-  (void)src_height;
-  if (src_width * 2 == dst_width && x < 0x8000) {
+                      int x, int dx) = ScaleUVCols_C;
+  if (dx == 0x8000 && x < 0x8000) {
     ScaleUVCols = ScaleUVColsUp2_C;
   }
 
-  uint32_t uy = y;
+  int64_t y64 = y;
   for (j = 0; j < dst_height; ++j) {
-    int yi = uy >> 16;
-    ScaleUVCols(dst_uv, src_uv + yi * src_stride, dst_width, x, dx);
+    if (y64 > max_y) {
+      y64 = max_y;
+    }
+    ScaleUVCols(dst_uv, src_uv + (y64 >> 16) * src_stride, dst_width, x, dx);
     dst_uv += dst_stride;
-    uy += dy;
+    y64 += dy;
   }
 }
 
@@ -1785,20 +2852,71 @@ static void ScaleUVSimple_16(int src_width,
                              int y,
                              int dy) {
   int j;
-  void (*ScaleUVCols)(uint16_t* dst_uv, const uint16_t* src_uv, int dst_width,
-                      int x, int dx) =
-      (src_width >= 32768) ? ScaleUVCols64_16_C : ScaleUVCols_16_C;
-  (void)src_height;
-  if (src_width * 2 == dst_width && x < 0x8000) {
-    ScaleUVCols = ScaleUVColsUp2_16_C;
+  const int64_t max_y = (int64_t)(src_height - 1) << 16;
+  // A 16-bit UV pixel is 4 bytes, identical to ARGB for point sampling.
+  void (*ScaleARGBCols)(uint8_t* dst_argb, const uint8_t* src_argb,
+                        int dst_width, int x, int dx) = ScaleARGBCols_C;
+#if defined(HAS_SCALEARGBCOLS_AVX2)
+  if (TestCpuFlag(kCpuHasAVX2) && src_width < 32768) {
+    ScaleARGBCols = ScaleARGBCols_AVX2;
+  }
+#endif
+#if defined(HAS_SCALEARGBCOLS_NEON)
+  if (TestCpuFlag(kCpuHasNEON) && src_width < 32768) {
+    ScaleARGBCols = ScaleARGBCols_Any_NEON;
+    if (IS_ALIGNED(dst_width, 8)) {
+      ScaleARGBCols = ScaleARGBCols_NEON;
+    }
+  }
+#endif
+#if defined(HAS_SCALEARGBCOLS_LSX)
+  if (TestCpuFlag(kCpuHasLSX) && src_width < 32768) {
+    ScaleARGBCols = ScaleARGBCols_Any_LSX;
+    if (IS_ALIGNED(dst_width, 4)) {
+      ScaleARGBCols = ScaleARGBCols_LSX;
+    }
+  }
+#endif
+#if defined(HAS_SCALEARGBCOLS_LASX)
+  if (TestCpuFlag(kCpuHasLASX) && src_width < 32768) {
+    ScaleARGBCols = ScaleARGBCols_Any_LASX;
+    if (IS_ALIGNED(dst_width, 8)) {
+      ScaleARGBCols = ScaleARGBCols_LASX;
+    }
+  }
+#endif
+#if defined(HAS_SCALEARGBCOLS_WASMSIMD)
+  if (TestCpuFlag(kCpuHasWASMSIMD) && src_width < 32768) {
+    ScaleARGBCols = ScaleARGBCols_Any_WASMSIMD;
+    if (IS_ALIGNED(dst_width, 4)) {
+      ScaleARGBCols = ScaleARGBCols_WASMSIMD;
+    }
+  }
+#endif
+  if (dx == 0x8000 && x < 0x8000) {
+    ScaleARGBCols = ScaleARGBColsUp2_C;
+#if defined(HAS_SCALEARGBCOLSUP2_AVX2)
+    if (TestCpuFlag(kCpuHasAVX2)) {
+      ScaleARGBCols = ScaleARGBColsUp2_AVX2;
+    }
+#endif
+#if defined(HAS_SCALEARGBCOLSUP2_WASMSIMD)
+    if (TestCpuFlag(kCpuHasWASMSIMD) && IS_ALIGNED(dst_width, 8)) {
+      ScaleARGBCols = ScaleARGBColsUp2_WASMSIMD;
+    }
+#endif
   }
 
-  uint32_t uy = y;
+  int64_t y64 = y;
   for (j = 0; j < dst_height; ++j) {
-    int yi = uy >> 16;
-    ScaleUVCols(dst_uv, src_uv + yi * src_stride, dst_width, x, dx);
+    if (y64 > max_y) {
+      y64 = max_y;
+    }
+    ScaleARGBCols((uint8_t*)dst_uv,
+                  (const uint8_t*)(src_uv + (y64 >> 16) * src_stride),
+                  dst_width, x, dx);
     dst_uv += dst_stride;
-    uy += dy;
+    y64 += dy;
   }
 }
 
@@ -1946,7 +3064,7 @@ static int ScaleUV(const uint8_t* src,
     }
   }
   // HAS_SCALEPLANEVERTICAL
-  if (dx == 0x10000 && (x & 0xffff) == 0) {
+  if (dx == 0x10000 && (filtering == kFilterNone || (x & 0xffff) == 0)) {
     // Arbitrary scale vertically, but unscaled horizontally.
     ScalePlaneVertical(src_height, clip_width, clip_height, src_stride,
                        dst_stride, src, dst, x, y, dy, /*bpp=*/2, filtering);
@@ -2004,7 +3122,7 @@ int UVScale(const uint8_t* src_uv,
                  dst_height, filtering);
 }
 
-// Scale a 16-bit UV plane (from P010/P210)
+// Scale a 16-bit UV plane (from P010/P210/P410 or full 16-bit UV)
 static int ScaleUV_16(const uint16_t* src,
                       int src_stride,
                       int src_width,
@@ -2017,7 +3135,8 @@ static int ScaleUV_16(const uint16_t* src,
                       int clip_y,
                       int clip_width,
                       int clip_height,
-                      enum FilterMode filtering) {
+                      enum FilterMode filtering,
+                      int depth) {
   // Initial source x/y coordinate and step values as 16.16 fixed point.
   int x = 0;
   int y = 0;
@@ -2055,7 +3174,7 @@ static int ScaleUV_16(const uint16_t* src,
   if (filtering == kFilterBox && !(dx == 0x40000 && dy == 0x40000) &&
       clip_x == 0 && clip_y == 0) {
     return ScaleUVBox_16(src_width, src_height, clip_width, clip_height,
-                         src_stride, dst_stride, src, dst, x, dx, y, dy);
+                         src_stride, dst_stride, src, dst, x, dx, y, dy, depth);
   }
 #endif
 
@@ -2069,10 +3188,9 @@ static int ScaleUV_16(const uint16_t* src,
 #if HAS_SCALEUVDOWN2
         if (dx == 0x20000 && dy == 0x20000) {
           // Optimized 1/2 downsample.
-          ScaleUVDown2_16(src_width, src_height, clip_width, clip_height,
-                          src_stride, dst_stride, src, dst, x, dx, y, dy,
-                          filtering);
-          return 0;
+          return ScaleUVDown2_16(src_width, src_height, clip_width, clip_height,
+                                 src_stride, dst_stride, src, dst, x, dx, y, dy,
+                                 filtering, depth);
         }
 #endif
 #if HAS_SCALEUVDOWN4BOX
@@ -2080,14 +3198,13 @@ static int ScaleUV_16(const uint16_t* src,
           // Optimized 1/4 box downsample.
           return ScaleUVDown4Box_16(src_width, src_height, clip_width,
                                     clip_height, src_stride, dst_stride, src,
-                                    dst, x, dx, y, dy);
+                                    dst, x, dx, y, dy, depth);
         }
 #endif
 #if HAS_SCALEUVDOWNEVEN
-        ScaleUVDownEven_16(src_width, src_height, clip_width, clip_height,
-                           src_stride, dst_stride, src, dst, x, dx, y, dy,
-                           filtering);
-        return 0;
+        return ScaleUVDownEven_16(src_width, src_height, clip_width,
+                                  clip_height, src_stride, dst_stride, src, dst,
+                                  x, dx, y, dy, filtering, depth);
 #endif
       }
       // Optimized odd scale down. ie 3, 5, 7, 9x.
@@ -2113,54 +3230,76 @@ static int ScaleUV_16(const uint16_t* src,
   if (orig_filtering != kFilterNone && filtering == kFilterNone &&
       src_width == 1 && dst_width <= 2 && clip_x == 0 && clip_y == 0) {
     if (clip_height == src_height && (dst_width + 1) / 2 == src_width) {
-      ScaleUVLinearUp2_16(src_width, src_height, clip_width, clip_height,
-                          src_stride, dst_stride, src, dst);
-      return 0;
+      return ScaleUVLinearUp2_16(src_width, src_height, clip_width, clip_height,
+                                 src_stride, dst_stride, src, dst, depth);
     }
     if ((clip_height + 1) / 2 == src_height &&
         (clip_width + 1) / 2 == src_width && orig_filtering != kFilterLinear) {
-      ScaleUVBilinearUp2_16(src_width, src_height, clip_width, clip_height,
-                            src_stride, dst_stride, src, dst);
-      return 0;
+      return ScaleUVBilinearUp2_16(src_width, src_height, clip_width,
+                                   clip_height, src_stride, dst_stride, src,
+                                   dst, depth);
     }
   }
 
   // HAS_SCALEPLANEVERTICAL
-  if (dx == 0x10000 && (x & 0xffff) == 0) {
+  if (dx == 0x10000 && (filtering == kFilterNone || (x & 0xffff) == 0)) {
     // Arbitrary scale vertically, but unscaled horizontally.
+    if (depth < 16 && filtering == kFilterBilinear) {
+      return ScaleUVVertical_16_Depth(src_height, clip_width, clip_height,
+                                      src_stride, dst_stride, src, dst, x, y,
+                                      dy, depth);
+    }
     ScalePlaneVertical_16(src_height, clip_width, clip_height, src_stride,
                           dst_stride, src, dst, x, y, dy, /*wpp=*/2, filtering);
     return 0;
   }
   if ((filtering == kFilterLinear) && ((dst_width + 1) / 2 == src_width)) {
-    ScaleUVLinearUp2_16(src_width, src_height, clip_width, clip_height,
-                        src_stride, dst_stride, src, dst);
-    return 0;
+    return ScaleUVLinearUp2_16(src_width, src_height, clip_width, clip_height,
+                               src_stride, dst_stride, src, dst, depth);
   }
   if ((clip_height + 1) / 2 == src_height &&
       (clip_width + 1) / 2 == src_width &&
       (filtering == kFilterBilinear || filtering == kFilterBox)) {
-    ScaleUVBilinearUp2_16(src_width, src_height, clip_width, clip_height,
-                          src_stride, dst_stride, src, dst);
-    return 0;
+    return ScaleUVBilinearUp2_16(src_width, src_height, clip_width, clip_height,
+                                 src_stride, dst_stride, src, dst, depth);
   }
 #if HAS_SCALEUVBILINEARUP
   if (filtering && dy < 65536) {
     return ScaleUVBilinearUp_16(src_width, src_height, clip_width, clip_height,
                                 src_stride, dst_stride, src, dst, x, dx, y, dy,
-                                filtering);
+                                filtering, depth);
   }
 #endif
 #if HAS_SCALEUVBILINEARDOWN
   if (filtering) {
     return ScaleUVBilinearDown_16(src_width, src_height, clip_width,
                                   clip_height, src_stride, dst_stride, src, dst,
-                                  x, dx, y, dy, filtering);
+                                  x, dx, y, dy, filtering, depth);
   }
 #endif
   ScaleUVSimple_16(src_width, src_height, clip_width, clip_height, src_stride,
                    dst_stride, src, dst, x, dx, y, dy);
   return 0;
+}
+
+int UVScale_16_Depth(const uint16_t* src_uv,
+                     int src_stride_uv,
+                     int src_width,
+                     int src_height,
+                     uint16_t* dst_uv,
+                     int dst_stride_uv,
+                     int dst_width,
+                     int dst_height,
+                     enum FilterMode filtering,
+                     int depth) {
+  if (!src_uv || src_width <= 0 || src_height == 0 || src_width > 32768 ||
+      src_height < -32768 || src_height > 32768 || !dst_uv || dst_width <= 0 ||
+      dst_height <= 0 || depth < 8 || depth > 16) {
+    return -1;
+  }
+  return ScaleUV_16(src_uv, src_stride_uv, src_width, src_height, dst_uv,
+                    dst_stride_uv, dst_width, dst_height, 0, 0, dst_width,
+                    dst_height, filtering, depth);
 }
 
 // Scale a 16 bit UV image.
@@ -2174,14 +3313,8 @@ int UVScale_16(const uint16_t* src_uv,
                int dst_width,
                int dst_height,
                enum FilterMode filtering) {
-  if (!src_uv || src_width <= 0 || src_height == 0 || src_width > 32768 ||
-      src_height < -32768 || src_height > 32768 || !dst_uv || dst_width <= 0 ||
-      dst_height <= 0) {
-    return -1;
-  }
-  return ScaleUV_16(src_uv, src_stride_uv, src_width, src_height, dst_uv,
-                    dst_stride_uv, dst_width, dst_height, 0, 0, dst_width,
-                    dst_height, filtering);
+  return UVScale_16_Depth(src_uv, src_stride_uv, src_width, src_height, dst_uv,
+                          dst_stride_uv, dst_width, dst_height, filtering, 16);
 }
 
 #ifdef __cplusplus

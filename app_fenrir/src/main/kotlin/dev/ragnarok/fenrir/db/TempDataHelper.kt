@@ -187,6 +187,7 @@ class TempDataHelper(context: Context) :
                 " [" + AudiosColumns.TITLE + "] TEXT, " +
                 " [" + AudiosColumns.DURATION + "] INTEGER, " +
                 " [" + AudiosColumns.URL + "] TEXT, " +
+                " [" + AudiosColumns.STREAM_TYPE + "] TEXT, " +
                 " [" + AudiosColumns.DATE + "] INTEGER, " +
                 " [" + AudiosColumns.ALBUM_ID + "] INTEGER, " +
                 " [" + AudiosColumns.ALBUM_OWNER_ID + "] INTEGER, " +
@@ -215,6 +216,11 @@ class TempDataHelper(context: Context) :
         val db = writableDatabase
         db.execSQL("DELETE FROM " + TempDataColumns.TABLENAME)
         db.execSQL("DELETE FROM " + SearchRequestColumns.TABLENAME)
+        db.execSQL("DELETE FROM " + AudiosColumns.TABLENAME)
+    }
+
+    fun clearAudios() {
+        val db = writableDatabase
         db.execSQL("DELETE FROM " + AudiosColumns.TABLENAME)
     }
 

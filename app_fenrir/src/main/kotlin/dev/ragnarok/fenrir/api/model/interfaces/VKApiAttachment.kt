@@ -45,7 +45,8 @@ interface VKApiAttachment {
                 "podcast",
                 "pretty_cards",
                 "situational_theme",
-                "donut_link"
+                "donut_link",
+                "action_button"
             )
     }
 }

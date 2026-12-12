@@ -1,5 +1,6 @@
 package dev.ragnarok.fenrir.api.services
 
+import dev.ragnarok.fenrir.Constants
 import dev.ragnarok.fenrir.api.model.ArtistInfo
 import dev.ragnarok.fenrir.api.model.Items
 import dev.ragnarok.fenrir.api.model.VKApiArtist
@@ -50,7 +51,7 @@ class IAudioService : IServiceRest() {
                 "sort" to sort,
                 "search_own" to searchOwn,
                 "offset" to offset,
-                "count" to count, "quality" to "hq"
+                "count" to count
             ), items(VKApiAudio.serializer())
         )
     }
@@ -149,7 +150,7 @@ class IAudioService : IServiceRest() {
                 "owner_id" to ownerId,
                 "offset" to offset,
                 "count" to count,
-                "access_key" to accessKey, "quality" to "hq"
+                "access_key" to accessKey
             ), items(VKApiAudio.serializer())
         )
     }
@@ -162,7 +163,7 @@ class IAudioService : IServiceRest() {
     ): Flow<BaseResponse<Items<VKApiAudio>>> {
         return rest.request(
             "audio.getAudiosByArtist",
-            form("artist_id" to artistId, "offset" to offset, "count" to count, "quality" to "hq"),
+            form("artist_id" to artistId, "offset" to offset, "count" to count),
             items(VKApiAudio.serializer())
         )
     }
@@ -174,7 +175,7 @@ class IAudioService : IServiceRest() {
     ): Flow<BaseResponse<List<VKApiAudio>>> {
         return rest.request(
             "audio.getPopular",
-            form("only_eng" to onlyEng, "genre_id" to genre, "count" to count, "quality" to "hq"),
+            form("only_eng" to onlyEng, "genre_id" to genre, "count" to count),
             baseList(VKApiAudio.serializer())
         )
     }
@@ -185,7 +186,7 @@ class IAudioService : IServiceRest() {
     ): Flow<BaseResponse<Items<VKApiAudio>>> {
         return rest.request(
             "audio.getRecommendations",
-            form("user_id" to userId, "count" to count, "quality" to "hq"),
+            form("user_id" to userId, "count" to count),
             items(VKApiAudio.serializer())
         )
     }
@@ -196,7 +197,7 @@ class IAudioService : IServiceRest() {
     ): Flow<BaseResponse<Items<VKApiAudio>>> {
         return rest.request(
             "audio.getRecommendations",
-            form("target_audio" to audio, "count" to count, "quality" to "hq"),
+            form("target_audio" to audio, "count" to count),
             items(VKApiAudio.serializer())
         )
     }
@@ -204,7 +205,7 @@ class IAudioService : IServiceRest() {
     fun getById(audios: String?): Flow<BaseResponse<List<VKApiAudio>>> {
         return rest.request(
             "audio.getById",
-            form("audios" to audios, "quality" to "hq"),
+            form("audios" to audios),
             baseList(VKApiAudio.serializer())
         )
     }
@@ -407,10 +408,10 @@ class IAudioService : IServiceRest() {
         return rest.request(
             "catalog.getAudio",
             form(
+                "applied_toggles" to Constants.CATALOG_V2_APPLIED_TOGGLES,
                 "owner_id" to ownerId,
                 "need_blocks" to needBlocks,
-                "url" to url,
-                "quality" to "hq"
+                "url" to url
             ),
             base(VKApiCatalogV2ListResponse.serializer())
         )
@@ -422,7 +423,11 @@ class IAudioService : IServiceRest() {
     ): Flow<BaseResponse<VKApiCatalogV2ListResponse>> {
         return rest.request(
             "catalog.getAudioArtist",
-            form("artist_id" to artistId, "need_blocks" to needBlocks, "quality" to "hq"),
+            form(
+                "applied_toggles" to Constants.CATALOG_V2_APPLIED_TOGGLES,
+                "artist_id" to artistId,
+                "need_blocks" to needBlocks
+            ),
             base(VKApiCatalogV2ListResponse.serializer())
         )
     }
@@ -433,7 +438,11 @@ class IAudioService : IServiceRest() {
     ): Flow<BaseResponse<VKApiCatalogV2SectionResponse>> {
         return rest.request(
             "catalog.getSection",
-            form("section_id" to sectionId, "start_from" to startFrom, "quality" to "hq"),
+            form(
+                "applied_toggles" to Constants.CATALOG_V2_APPLIED_TOGGLES,
+                "section_id" to sectionId,
+                "start_from" to startFrom
+            ),
             base(VKApiCatalogV2SectionResponse.serializer())
         )
     }
@@ -444,7 +453,11 @@ class IAudioService : IServiceRest() {
     ): Flow<BaseResponse<VKApiCatalogV2BlockResponse>> {
         return rest.request(
             "catalog.getBlockItems",
-            form("block_id" to blockId, "start_from" to startFrom, "quality" to "hq"),
+            form(
+                "applied_toggles" to Constants.CATALOG_V2_APPLIED_TOGGLES,
+                "block_id" to blockId,
+                "start_from" to startFrom
+            ),
             base(VKApiCatalogV2BlockResponse.serializer())
         )
     }
@@ -457,10 +470,10 @@ class IAudioService : IServiceRest() {
         return rest.request(
             "catalog.getAudioSearch",
             form(
+                "applied_toggles" to Constants.CATALOG_V2_APPLIED_TOGGLES,
                 "query" to query,
                 "context" to context,
-                "need_blocks" to needBlocks,
-                "quality" to "hq"
+                "need_blocks" to needBlocks
             ),
             base(VKApiCatalogV2ListResponse.serializer())
         )

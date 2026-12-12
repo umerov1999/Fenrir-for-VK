@@ -47,11 +47,17 @@ class CatalogHeaderButton @JvmOverloads constructor(context: Context, attrs: Att
                 simpleText?.setOnClickListener {
                     if (context is Activity) {
                         if (catalogAction.action?.type == "open_url") {
-                            LinkHelper.openUrl(
-                                context as Activity,
-                                Settings.get().accounts().current,
-                                catalogAction.action?.url
-                            )
+                            if (PATTERN_CATALOG_V2_MY_AUDIO.containsMatchIn(catalogAction.action?.url.orEmpty())) {
+                                val accountId = Settings.get().accounts().current
+                                PlaceFactory.getAudiosInAlbumPlace(accountId, accountId, null, null)
+                                    .tryOpenWith(context)
+                            } else {
+                                LinkHelper.openUrl(
+                                    context as Activity,
+                                    Settings.get().accounts().current,
+                                    catalogAction.action?.url
+                                )
+                            }
                         } else {
                             catalogAction.section_id?.let { it1 ->
                                 PlaceFactory.getCatalogV2AudioSectionPlace(
@@ -64,5 +70,10 @@ class CatalogHeaderButton @JvmOverloads constructor(context: Context, attrs: Att
                 }
             }
         }
+    }
+
+    companion object {
+        private val PATTERN_CATALOG_V2_MY_AUDIO: Regex =
+            Regex("vk\\.(?:ru|com|me)(?:/|)audio(?:/|)\\?catalog=my_audios")
     }
 }

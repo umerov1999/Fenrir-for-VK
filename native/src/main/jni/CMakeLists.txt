@@ -259,29 +259,6 @@ add_library(libopus STATIC
         audio/opus/libopus/silk/tables_pulses_per_block.c
         audio/opus/libopus/silk/VAD.c
         audio/opus/libopus/silk/VQ_WMat_EC.c
-        audio/opus/libopus/silk/fixed/apply_sine_window_FIX.c
-        audio/opus/libopus/silk/fixed/autocorr_FIX.c
-        audio/opus/libopus/silk/fixed/burg_modified_FIX.c
-        audio/opus/libopus/silk/fixed/corrMatrix_FIX.c
-        audio/opus/libopus/silk/fixed/encode_frame_FIX.c
-        audio/opus/libopus/silk/fixed/find_LPC_FIX.c
-        audio/opus/libopus/silk/fixed/find_LTP_FIX.c
-        audio/opus/libopus/silk/fixed/find_pitch_lags_FIX.c
-        audio/opus/libopus/silk/fixed/find_pred_coefs_FIX.c
-        audio/opus/libopus/silk/fixed/k2a_FIX.c
-        audio/opus/libopus/silk/fixed/k2a_Q16_FIX.c
-        audio/opus/libopus/silk/fixed/LTP_analysis_filter_FIX.c
-        audio/opus/libopus/silk/fixed/LTP_scale_ctrl_FIX.c
-        audio/opus/libopus/silk/fixed/noise_shape_analysis_FIX.c
-        audio/opus/libopus/silk/fixed/pitch_analysis_core_FIX.c
-        audio/opus/libopus/silk/fixed/process_gains_FIX.c
-        audio/opus/libopus/silk/fixed/regularize_correlations_FIX.c
-        audio/opus/libopus/silk/fixed/residual_energy16_FIX.c
-        audio/opus/libopus/silk/fixed/residual_energy_FIX.c
-        audio/opus/libopus/silk/fixed/schur64_FIX.c
-        audio/opus/libopus/silk/fixed/schur_FIX.c
-        audio/opus/libopus/silk/fixed/vector_ops_FIX.c
-        audio/opus/libopus/silk/fixed/warped_autocorrelation_FIX.c
         audio/opus/libopus/silk/float/apply_sine_window_FLP.c
         audio/opus/libopus/silk/float/autocorrelation_FLP.c
         audio/opus/libopus/silk/float/burg_modified_FLP.c
@@ -358,8 +335,7 @@ if (${ANDROID_ABI} STREQUAL "armeabi-v7a" OR ${ANDROID_ABI} STREQUAL "arm64-v8a"
             audio/opus/libopus/silk/arm/biquad_alt_neon_intr.c
             audio/opus/libopus/silk/arm/LPC_inv_pred_gain_neon_intr.c
             audio/opus/libopus/silk/arm/NSQ_del_dec_neon_intr.c
-            audio/opus/libopus/silk/arm/NSQ_neon.c
-            audio/opus/libopus/silk/fixed/arm/warped_autocorrelation_FIX_neon_intr.c)
+            audio/opus/libopus/silk/arm/NSQ_neon.c)
 else ()
     target_compile_options(libopus PRIVATE -mavx2 -mfma -DCPU_INFO_BY_C -DOPUS_X86_MAY_HAVE_AVX2 -DOPUS_X86_MAY_HAVE_SSE -DOPUS_X86_MAY_HAVE_SSE2 -DOPUS_X86_PRESUME_SSE -DOPUS_X86_PRESUME_SSE2 -DOPUS_X86_PRESUME_AVX2)
     target_sources(libopus PRIVATE
@@ -376,7 +352,6 @@ endif ()
 target_include_directories(libopus PRIVATE
         audio/opus/libopus/include
         audio/opus/libopus/silk
-        audio/opus/libopus/silk/fixed
         audio/opus/libopus/silk/float
         audio/opus/libopus/celt
         audio/opus/libopus
@@ -389,6 +364,11 @@ target_compile_options(libopus PRIVATE
 #####################################################################
 add_library(common STATIC
         audio/ts/MpegTsDemuxer.cpp
+        audio/taglib/flac/flacfile.cpp
+        audio/taglib/flac/flacmetadatablock.cpp
+        audio/taglib/flac/flacpicture.cpp
+        audio/taglib/flac/flacproperties.cpp
+        audio/taglib/flac/flacunknownmetadatablock.cpp
         audio/taglib/mp4/mp4atom.cpp
         audio/taglib/mp4/mp4chapter.cpp
         audio/taglib/mp4/mp4coverart.cpp
@@ -430,6 +410,17 @@ add_library(common STATIC
         audio/taglib/mpeg/mpegheader.cpp
         audio/taglib/mpeg/mpegproperties.cpp
         audio/taglib/mpeg/xingheader.cpp
+        audio/taglib/ogg/flac/oggflacfile.cpp
+        audio/taglib/ogg/opus/opusfile.cpp
+        audio/taglib/ogg/opus/opusproperties.cpp
+        audio/taglib/ogg/speex/speexfile.cpp
+        audio/taglib/ogg/speex/speexproperties.cpp
+        audio/taglib/ogg/vorbis/vorbisfile.cpp
+        audio/taglib/ogg/vorbis/vorbisproperties.cpp
+        audio/taglib/ogg/oggfile.cpp
+        audio/taglib/ogg/oggpage.cpp
+        audio/taglib/ogg/oggpageheader.cpp
+        audio/taglib/ogg/xiphcomment.cpp
         audio/taglib/toolkit/tbytevector.cpp
         audio/taglib/toolkit/tbytevectorlist.cpp
         audio/taglib/toolkit/tbytevectorstream.cpp
@@ -490,11 +481,17 @@ target_include_directories(common
         PRIVATE
         ./
         audio/taglib
+        audio/taglib/flac
         audio/taglib/mp4
         audio/taglib/mpeg
         audio/taglib/mpeg/id3v1
         audio/taglib/mpeg/id3v2
         audio/taglib/mpeg/id3v2/frames
+        audio/taglib/ogg
+        audio/taglib/ogg/flac
+        audio/taglib/ogg/opus
+        audio/taglib/ogg/speex
+        audio/taglib/ogg/vorbis
         audio/taglib/toolkit
         audio/taglib/utf8
         audio/taglib/utf8/utf8
@@ -521,77 +518,75 @@ add_library(zxing STATIC
         zxing/datamatrix/DMVersion.cpp
         zxing/datamatrix/DMWriter.cpp
         zxing/libzueci/zueci.c
-        zxing/oned/ODDataBarReader.cpp
-        zxing/oned/ODCode39Reader.cpp
         zxing/oned/ODCodabarReader.cpp
-        zxing/oned/ODUPCEANCommon.cpp
         zxing/oned/ODCodabarWriter.cpp
         zxing/oned/ODCode128Reader.cpp
-        zxing/oned/ODITFReader.cpp
-        zxing/oned/ODTelepenReader.cpp
-        zxing/oned/ODDataBarCommon.cpp
-        zxing/oned/ODDXFilmEdgeReader.cpp
-        zxing/oned/ODDataBarLimitedReader.cpp
-        zxing/oned/ODCode93Writer.cpp
-        zxing/oned/ODCode39Writer.cpp
-        zxing/oned/ODUPCAWriter.cpp
-        zxing/oned/ODMultiUPCEANReader.cpp
-        zxing/oned/ODEAN13Writer.cpp
-        zxing/oned/ODWriterHelper.cpp
-        zxing/oned/ODReader.cpp
-        zxing/oned/ODUPCEWriter.cpp
-        zxing/oned/ODCode93Reader.cpp
-        zxing/oned/ODEAN8Writer.cpp
         zxing/oned/ODCode128Writer.cpp
-        zxing/oned/ODDataBarExpandedReader.cpp
-        zxing/oned/ODITFWriter.cpp
+        zxing/oned/ODCode39Reader.cpp
+        zxing/oned/ODCode39Writer.cpp
+        zxing/oned/ODCode93Reader.cpp
+        zxing/oned/ODCode93Writer.cpp
+        zxing/oned/ODDataBarCommon.cpp
         zxing/oned/ODDataBarExpandedBitDecoder.cpp
+        zxing/oned/ODDataBarExpandedReader.cpp
+        zxing/oned/ODDataBarLimitedReader.cpp
+        zxing/oned/ODDataBarReader.cpp
+        zxing/oned/ODDXFilmEdgeReader.cpp
+        zxing/oned/ODEAN13Writer.cpp
+        zxing/oned/ODEAN8Writer.cpp
+        zxing/oned/ODITFReader.cpp
+        zxing/oned/ODITFWriter.cpp
+        zxing/oned/ODMultiUPCEANReader.cpp
+        zxing/oned/ODReader.cpp
+        zxing/oned/ODTelepenReader.cpp
+        zxing/oned/ODUPCAWriter.cpp
+        zxing/oned/ODUPCEANCommon.cpp
+        zxing/oned/ODUPCEWriter.cpp
+        zxing/oned/ODWriterHelper.cpp
         zxing/qrcode/QRBitMatrixParser.cpp
-        zxing/qrcode/QRVersion.cpp
-        zxing/qrcode/QRMaskUtil.cpp
-        zxing/qrcode/QRErrorCorrectionLevel.cpp
-        zxing/qrcode/QRWriter.cpp
-        zxing/qrcode/QRDecoder.cpp
-        zxing/qrcode/QRFormatInformation.cpp
-        zxing/qrcode/QREncoder.cpp
-        zxing/qrcode/QRReader.cpp
-        zxing/qrcode/QRDetector.cpp
-        zxing/qrcode/QRMatrixUtil.cpp
-        zxing/qrcode/QRDataBlock.cpp
         zxing/qrcode/QRCodecMode.cpp
-        zxing/TextDecoder.cpp
-        zxing/GridSampler.cpp
-        zxing/GTIN.cpp
-        zxing/WhiteRectDetector.cpp
-        zxing/BarcodeFormat.cpp
-        zxing/ZXingCpp.cpp
-        zxing/BitArray.cpp
-        zxing/WriteBarcode.cpp
-        zxing/BitSource.cpp
-        zxing/BitMatrix.cpp
+        zxing/qrcode/QRDataBlock.cpp
+        zxing/qrcode/QRDecoder.cpp
+        zxing/qrcode/QRDetector.cpp
+        zxing/qrcode/QREncoder.cpp
+        zxing/qrcode/QRErrorCorrectionLevel.cpp
+        zxing/qrcode/QRFormatInformation.cpp
+        zxing/qrcode/QRMaskUtil.cpp
+        zxing/qrcode/QRMatrixUtil.cpp
+        zxing/qrcode/QRReader.cpp
+        zxing/qrcode/QRVersion.cpp
+        zxing/qrcode/QRWriter.cpp
         zxing/Barcode.cpp
-        zxing/HybridBinarizer.cpp
-        zxing/ReadBarcode.cpp
-        zxing/TextEncoder.cpp
+        zxing/BarcodeFormat.cpp
         zxing/BinaryBitmap.cpp
-        zxing/ZXingC.cpp
-        zxing/GlobalHistogramBinarizer.cpp
-        zxing/Error.cpp
+        zxing/BitArray.cpp
+        zxing/BitMatrix.cpp
         zxing/BitMatrixIO.cpp
-        zxing/Utf.cpp
-        zxing/HRI.cpp
-        zxing/ResultPoint.cpp
-        zxing/Content.cpp
-        zxing/MultiFormatWriter.cpp
-        zxing/LocalGrid.cpp
-        zxing/PerspectiveTransform.cpp
-        zxing/ReedSolomon.cpp
+        zxing/BitSource.cpp
         zxing/CharacterSet.cpp
         zxing/ConcentricFinder.cpp
-        zxing/JSON.cpp
+        zxing/Content.cpp
         zxing/CreateBarcode.cpp
         zxing/ECI.cpp
+        zxing/Error.cpp
+        zxing/GlobalHistogramBinarizer.cpp
+        zxing/GridSampler.cpp
+        zxing/GTIN.cpp
+        zxing/HRI.cpp
+        zxing/HybridBinarizer.cpp
+        zxing/JSON.cpp
+        zxing/LocalGrid.cpp
         zxing/MultiFormatReader.cpp
+        zxing/MultiFormatWriter.cpp
+        zxing/PerspectiveTransform.cpp
+        zxing/ReadBarcode.cpp
+        zxing/ReedSolomon.cpp
+        zxing/ResultPoint.cpp
+        zxing/TextDecoder.cpp
+        zxing/TextEncoder.cpp
+        zxing/Utf.cpp
+        zxing/WhiteRectDetector.cpp
+        zxing/WriteBarcode.cpp
 )
 
 target_include_directories(zxing
@@ -644,11 +639,17 @@ target_include_directories(fenrir_jni
         audio/opus/opusfile/include
         audio/opus/rnnoise/include
         audio/taglib
+        audio/taglib/flac
         audio/taglib/mp4
         audio/taglib/mpeg
         audio/taglib/mpeg/id3v1
         audio/taglib/mpeg/id3v2
         audio/taglib/mpeg/id3v2/frames
+        audio/taglib/ogg
+        audio/taglib/ogg/flac
+        audio/taglib/ogg/opus
+        audio/taglib/ogg/speex
+        audio/taglib/ogg/vorbis
         audio/taglib/toolkit
         ${ffmpeg_location})
 

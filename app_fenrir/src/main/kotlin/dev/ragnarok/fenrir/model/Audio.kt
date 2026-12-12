@@ -30,6 +30,8 @@ class Audio : AbsModel {
         private set
     var url: String? = null
         private set
+    var streamType: String? = null
+        private set
     var date: Long = 0
         private set
     var albumId = 0
@@ -72,6 +74,7 @@ class Audio : AbsModel {
         title = parcel.readString()
         duration = parcel.readInt()
         url = parcel.readString()
+        streamType = parcel.readString()
         date = parcel.readLong()
         albumId = parcel.readInt()
         album_owner_id = parcel.readLong()
@@ -134,6 +137,7 @@ class Audio : AbsModel {
         parcel.writeString(title)
         parcel.writeInt(duration)
         parcel.writeString(url)
+        parcel.writeString(streamType)
         parcel.writeLong(date)
         parcel.writeInt(albumId)
         parcel.writeLong(album_owner_id)
@@ -202,6 +206,11 @@ class Audio : AbsModel {
 
     fun setUrl(url: String?): Audio {
         this.url = url
+        return this
+    }
+
+    fun setStreamType(streamType: String?): Audio {
+        this.streamType = streamType
         return this
     }
 

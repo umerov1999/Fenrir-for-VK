@@ -332,7 +332,7 @@
     <string name="remove_vote">Удалить голос</string>
 
     <string name="saved">Сохранено</string>
-    <string name="tag_modified">MP3 теги обновлены!</string>
+    <string name="tag_modified">Аудио теги обновлены!</string>
     <string name="save_to_drive">Сохранить на накопитель</string>
 
     <string name="reply">Ответить</string>
@@ -1734,4 +1734,6 @@
     <string name="topic_previous_page">Предыдущая страница</string>
     <string name="topic_next_page">Следующая страница</string>
     <string name="topic_last_page">Последняя страница</string>
+    <string name="support_flac">Использовать flac</string>
+    <string name="disable_battery_optimization">Отключить экономию заряда</string>
 </resources>

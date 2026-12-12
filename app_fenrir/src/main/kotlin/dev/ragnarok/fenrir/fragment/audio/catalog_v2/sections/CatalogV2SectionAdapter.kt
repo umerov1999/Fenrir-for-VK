@@ -706,37 +706,6 @@ class CatalogV2SectionAdapter(
         }
     }
 
-    private fun getLyrics(context: Context, audio: Audio) {
-        disposable += mAudioInteractor.getLyrics(accountId, audio)
-            .fromIOToMain({ t ->
-                onAudioLyricsReceived(
-                    context,
-                    t,
-                    audio
-                )
-            }) { t -> CustomToast.createCustomToast(context, null)?.showToastThrowable(t) }
-    }
-
-    private fun onAudioLyricsReceived(context: Context, lyricText: String, audio: Audio) {
-        val title = audio.artistAndTitle
-        MaterialAlertDialogBuilder(context)
-            .setIcon(R.drawable.dir_song)
-            .setMessage(lyricText)
-            .setTitle(title)
-            .setPositiveButton(R.string.button_ok, null)
-            .setNeutralButton(R.string.copy_text) { _, _ ->
-                val clipboard = context.getSystemService(
-                    Context.CLIPBOARD_SERVICE
-                ) as ClipboardManager?
-                val clip = ClipData.newPlainText("response", lyricText)
-                clipboard?.setPrimaryClip(clip)
-                CustomToast.createCustomToast(context, null)
-                    ?.showToast(R.string.copied_to_clipboard)
-            }
-            .setCancelable(true)
-            .show()
-    }
-
     private fun onServiceBindEvent(@PlayerStatus status: Int) {
         when (status) {
             PlayerStatus.UPDATE_METADATA, PlayerStatus.SERVICE_KILLED, PlayerStatus.UPDATE_PLAY_PAUSE -> {
@@ -930,20 +899,12 @@ class CatalogV2SectionAdapter(
         )
         menus.add(
             OptionRequest(
-                AudioOption.get_lyrics_menu,
-                holder.play.context.getString(R.string.get_lyrics_menu),
-                R.drawable.lyric,
+                AudioOption.bitrate_item_audio,
+                holder.play.context.getString(R.string.get_bitrate),
+                R.drawable.high_quality,
                 false
             )
         )
-            .add(
-                OptionRequest(
-                    AudioOption.bitrate_item_audio,
-                    holder.play.context.getString(R.string.get_bitrate),
-                    R.drawable.high_quality,
-                    false
-                )
-            )
             .add(
                 OptionRequest(
                     AudioOption.search_by_artist,
@@ -997,7 +958,6 @@ class CatalogV2SectionAdapter(
                         )
                     ).tryOpenWith(holder.play.context)
 
-                    AudioOption.get_lyrics_menu -> getLyrics(holder.play.context, audio)
                     AudioOption.get_recommendation_by_audio -> PlaceFactory.SearchByAudioPlace(
                         accountId, audio.ownerId, audio.id
                     ).tryOpenWith(holder.play.context)
@@ -1236,13 +1196,8 @@ class CatalogV2SectionAdapter(
                 audio.isAnimationNow = false
             }
             artist.text = audio.artist
-            if (!audio.isLocal && !audio.isLocalServer && Constants.DEFAULT_ACCOUNT_TYPE == AccountType.VK_ANDROID && !audio.isHLS) {
+            if (!audio.isLocal && !audio.isLocalServer && Constants.DEFAULT_ACCOUNT_TYPE == AccountType.VK_ANDROID && !audio.isHLS && audio.isHq) {
                 quality.visibility = View.VISIBLE
-                if (audio.isHq) {
-                    quality.setImageResource(R.drawable.high_quality)
-                } else {
-                    quality.setImageResource(R.drawable.low_quality)
-                }
             } else {
                 quality.visibility = View.GONE
             }

@@ -17,10 +17,12 @@ import dev.ragnarok.fenrir.fragment.PreferencesFragment
 import dev.ragnarok.fenrir.fragment.accounts.processauthcode.ProcessAuthCodeFragment
 import dev.ragnarok.fenrir.fragment.attachments.postcreate.PostCreateFragment
 import dev.ragnarok.fenrir.fragment.attachments.repost.RepostFragment
+import dev.ragnarok.fenrir.fragment.audio.audioplaylists.AudioPlaylistsFragment
 import dev.ragnarok.fenrir.fragment.audio.audios.AudiosFragment
 import dev.ragnarok.fenrir.fragment.audio.audiosbyartist.AudiosByArtistFragment
 import dev.ragnarok.fenrir.fragment.audio.catalog_v2.lists.CatalogV2ListFragment
 import dev.ragnarok.fenrir.fragment.audio.catalog_v2.sections.CatalogV2SectionFragment
+import dev.ragnarok.fenrir.fragment.audio.local.audioslocal.AudiosLocalFragment
 import dev.ragnarok.fenrir.fragment.audio.player.AudioPlayerFragment
 import dev.ragnarok.fenrir.fragment.comments.CommentsFragment
 import dev.ragnarok.fenrir.fragment.communities.communitycontrol.communitymembers.CommunityMembersFragment
@@ -584,6 +586,19 @@ object PlaceFactory {
     fun getAudiosPlace(accountId: Long, ownerId: Long): Place {
         return Place(Place.AUDIOS).withLongExtra(Extra.ACCOUNT_ID, accountId)
             .withLongExtra(Extra.OWNER_ID, ownerId)
+    }
+
+    fun getAudiosLocalPlace(accountId: Long): Place {
+        return Place(Place.AUDIOS_LOCAL).setArguments(AudiosLocalFragment.buildArgs(accountId))
+    }
+
+    fun getAudioPlaylistsPlace(accountId: Long, ownerId: Long): Place {
+        return Place(Place.AUDIO_PLAYLISTS).setArguments(
+            AudioPlaylistsFragment.buildArgs(
+                accountId,
+                ownerId
+            )
+        )
     }
 
     fun getShortLinks(accountId: Long): Place {

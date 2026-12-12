@@ -14,7 +14,6 @@ interface IAudiosRecommendationView : IMvpView, IErrorView, IToastView {
     fun notifyItemChanged(index: Int)
     fun displayRefreshing(refreshing: Boolean)
     fun onOpenMenu(accountId: Long, position: Int, audio: Audio)
-    fun onAudioLyricsReceived(lyricText: String, audio: Audio)
     fun onDownloadAudioNextStage()
     fun onStartAudioDownload(accountId: Long, position: Int, audio: Audio)
     fun onShowBitrate(duration: Int, size: Long)

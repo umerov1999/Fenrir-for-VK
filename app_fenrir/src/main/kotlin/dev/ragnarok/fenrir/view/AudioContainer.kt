@@ -190,32 +190,6 @@ class AudioContainer : LinearLayout {
         }
     }
 
-    private fun getLyrics(audio: Audio) {
-        audioListDisposable += mAudioInteractor.getLyrics(Settings.get().accounts().current, audio)
-            .fromIOToMain({ t -> onAudioLyricsReceived(t, audio) }) { t ->
-                createCustomToast(context, null)?.showToastThrowable(t)
-            }
-    }
-
-    private fun onAudioLyricsReceived(lyricText: String, audio: Audio) {
-        val title = audio.artistAndTitle
-        MaterialAlertDialogBuilder(context)
-            .setIcon(R.drawable.dir_song)
-            .setMessage(lyricText)
-            .setTitle(title)
-            .setPositiveButton(R.string.button_ok, null)
-            .setNeutralButton(R.string.copy_text) { _, _ ->
-                val clipboard = context.getSystemService(
-                    Context.CLIPBOARD_SERVICE
-                ) as ClipboardManager?
-                val clip = ClipData.newPlainText("response", lyricText)
-                clipboard?.setPrimaryClip(clip)
-                createCustomToast(context, null)?.showToast(R.string.copied_to_clipboard)
-            }
-            .setCancelable(true)
-            .show()
-    }
-
     fun dispose() {
         mPlayerDisposable.cancel()
         audios = emptyList()
@@ -333,14 +307,7 @@ class AudioContainer : LinearLayout {
                 false
             )
         )
-        menus.add(
-            OptionRequest(
-                AudioOption.get_lyrics_menu,
-                context.getString(R.string.get_lyrics_menu),
-                R.drawable.lyric,
-                false
-            )
-        )
+        menus
             .add(
                 OptionRequest(
                     AudioOption.bitrate_item_audio,
@@ -406,7 +373,6 @@ class AudioContainer : LinearLayout {
                         context
                     )
 
-                    AudioOption.get_lyrics_menu -> getLyrics(audio)
                     AudioOption.get_recommendation_by_audio -> SearchByAudioPlace(
                         Settings.get().accounts().current, audio.ownerId, audio.id
                     ).tryOpenWith(
@@ -627,13 +593,8 @@ class AudioContainer : LinearLayout {
             val audio = audios[g]
             check.tvTitle.text = audio.artist
             check.tvSubtitle.text = audio.title
-            if (!audio.isLocal && !audio.isLocalServer && Constants.DEFAULT_ACCOUNT_TYPE == AccountType.VK_ANDROID && !audio.isHLS) {
+            if (!audio.isLocal && !audio.isLocalServer && Constants.DEFAULT_ACCOUNT_TYPE == AccountType.VK_ANDROID && !audio.isHLS && audio.isHq) {
                 check.quality.visibility = VISIBLE
-                if (audio.isHq) {
-                    check.quality.setImageResource(R.drawable.high_quality)
-                } else {
-                    check.quality.setImageResource(R.drawable.low_quality)
-                }
             } else {
                 check.quality.visibility = GONE
             }
@@ -825,12 +786,25 @@ class AudioContainer : LinearLayout {
         val time: TextView = root.findViewById(R.id.item_audio_time)
         val saved: ImageView = root.findViewById(R.id.saved)
         val my: ImageView = root.findViewById(R.id.my)
-        val quality: ImageView
+        val quality: ImageView = root.findViewById(R.id.quality)
         val trackOption: View = root.findViewById(R.id.track_option)
         val selectionView: MaterialCardView = root.findViewById(R.id.item_audio_selection)
         private val isSelectedView: MaterialCardView = root.findViewById(R.id.item_audio_select_add)
-        private val animationAdapter: Animator.AnimatorListener
-        val visual: ThorVGLottieView
+        private val animationAdapter: Animator.AnimatorListener =
+            object : WeakViewAnimatorAdapter<View>(selectionView) {
+                override fun onAnimationEnd(view: View) {
+                    view.visibility = GONE
+                }
+
+                override fun onAnimationStart(view: View) {
+                    view.visibility = VISIBLE
+                }
+
+                override fun onAnimationCancel(view: View) {
+                    view.visibility = GONE
+                }
+            }
+        val visual: ThorVGLottieView = root.findViewById(R.id.item_audio_visual)
         var animator: ObjectAnimator? = null
         fun startSomeAnimation() {
             selectionView.setCardBackgroundColor(CurrentTheme.getColorSecondary(context))
@@ -849,21 +823,6 @@ class AudioContainer : LinearLayout {
 
         init {
             isSelectedView.visibility = GONE
-            quality = root.findViewById(R.id.quality)
-            visual = root.findViewById(R.id.item_audio_visual)
-            animationAdapter = object : WeakViewAnimatorAdapter<View>(selectionView) {
-                override fun onAnimationEnd(view: View) {
-                    view.visibility = GONE
-                }
-
-                override fun onAnimationStart(view: View) {
-                    view.visibility = VISIBLE
-                }
-
-                override fun onAnimationCancel(view: View) {
-                    view.visibility = GONE
-                }
-            }
         }
     }
 }

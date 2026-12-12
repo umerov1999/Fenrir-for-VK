@@ -18,7 +18,6 @@ interface IAudiosView : IMvpView, IErrorView, IToastView {
     fun updatePlaylists(playlist: MutableList<AudioPlaylist>)
     fun showAudioDeadHelper()
     fun onOpenMenu(accountId: Long, position: Int, audio: Audio, playlistId: Int?)
-    fun onAudioLyricsReceived(lyricText: String, audio: Audio)
     fun onDownloadAudioNextStage()
     fun onStartAudioDownload(accountId: Long, position: Int, audio: Audio)
     fun onShowBitrate(duration: Int, size: Long)

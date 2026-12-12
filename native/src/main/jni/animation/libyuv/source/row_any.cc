@@ -249,6 +249,46 @@ ANY41CT(I410AlphaToARGBRow_Any_WASMSIMD,
         4,
         7)
 #endif
+#ifdef HAS_I210ALPHATOARGBROW_LSX
+ANY41CT(I210AlphaToARGBRow_Any_LSX,
+        I210AlphaToARGBRow_LSX,
+        1,
+        0,
+        uint16_t,
+        2,
+        4,
+        7)
+#endif
+#ifdef HAS_I210ALPHATOARGBROW_LASX
+ANY41CT(I210AlphaToARGBRow_Any_LASX,
+        I210AlphaToARGBRow_LASX,
+        1,
+        0,
+        uint16_t,
+        2,
+        4,
+        15)
+#endif
+#ifdef HAS_I410ALPHATOARGBROW_LSX
+ANY41CT(I410AlphaToARGBRow_Any_LSX,
+        I410AlphaToARGBRow_LSX,
+        0,
+        0,
+        uint16_t,
+        2,
+        4,
+        7)
+#endif
+#ifdef HAS_I410ALPHATOARGBROW_LASX
+ANY41CT(I410AlphaToARGBRow_Any_LASX,
+        I410AlphaToARGBRow_LASX,
+        0,
+        0,
+        uint16_t,
+        2,
+        4,
+        15)
+#endif
 
 #undef ANY41CT
 
@@ -586,6 +626,18 @@ ANY31C(I444ToARGBRow_Any_LSX, I444ToARGBRow_LSX, 0, 0, 4, 7)
 #ifdef HAS_I444TOARGBROW_LASX
 ANY31C(I444ToARGBRow_Any_LASX, I444ToARGBRow_LASX, 0, 0, 4, 15)
 #endif
+#ifdef HAS_I444TORGB24ROW_LSX
+ANY31C(I444ToRGB24Row_Any_LSX, I444ToRGB24Row_LSX, 0, 0, 3, 7)
+#endif
+#ifdef HAS_I444TORGB24ROW_LASX
+ANY31C(I444ToRGB24Row_Any_LASX, I444ToRGB24Row_LASX, 0, 0, 3, 15)
+#endif
+#ifdef HAS_I422TOAR30ROW_LSX
+ANY31C(I422ToAR30Row_Any_LSX, I422ToAR30Row_LSX, 1, 0, 4, 7)
+#endif
+#ifdef HAS_I422TOAR30ROW_LASX
+ANY31C(I422ToAR30Row_Any_LASX, I422ToAR30Row_LASX, 1, 0, 4, 15)
+#endif
 #ifdef HAS_I422TOARGBROW_WASMSIMD
 ANY31C(I422ToARGBRow_Any_WASMSIMD, I422ToARGBRow_WASMSIMD, 1, 0, 4, 7)
 #endif
@@ -741,6 +793,62 @@ ANY31CT(I410ToAR30Row_Any_WASMSIMD,
         2,
         4,
         7)
+#endif
+#ifdef HAS_I212TOARGBROW_WASMSIMD
+ANY31CT(I212ToARGBRow_Any_WASMSIMD,
+        I212ToARGBRow_WASMSIMD,
+        1,
+        0,
+        uint16_t,
+        2,
+        4,
+        7)
+#endif
+#ifdef HAS_I212TOAR30ROW_WASMSIMD
+ANY31CT(I212ToAR30Row_Any_WASMSIMD,
+        I212ToAR30Row_WASMSIMD,
+        1,
+        0,
+        uint16_t,
+        2,
+        4,
+        7)
+#endif
+#ifdef HAS_I210TOARGBROW_LSX
+ANY31CT(I210ToARGBRow_Any_LSX, I210ToARGBRow_LSX, 1, 0, uint16_t, 2, 4, 7)
+#endif
+#ifdef HAS_I210TOARGBROW_LASX
+ANY31CT(I210ToARGBRow_Any_LASX, I210ToARGBRow_LASX, 1, 0, uint16_t, 2, 4, 15)
+#endif
+#ifdef HAS_I210TOAR30ROW_LSX
+ANY31CT(I210ToAR30Row_Any_LSX, I210ToAR30Row_LSX, 1, 0, uint16_t, 2, 4, 7)
+#endif
+#ifdef HAS_I210TOAR30ROW_LASX
+ANY31CT(I210ToAR30Row_Any_LASX, I210ToAR30Row_LASX, 1, 0, uint16_t, 2, 4, 15)
+#endif
+#ifdef HAS_I212TOARGBROW_LSX
+ANY31CT(I212ToARGBRow_Any_LSX, I212ToARGBRow_LSX, 1, 0, uint16_t, 2, 4, 7)
+#endif
+#ifdef HAS_I212TOARGBROW_LASX
+ANY31CT(I212ToARGBRow_Any_LASX, I212ToARGBRow_LASX, 1, 0, uint16_t, 2, 4, 15)
+#endif
+#ifdef HAS_I212TOAR30ROW_LSX
+ANY31CT(I212ToAR30Row_Any_LSX, I212ToAR30Row_LSX, 1, 0, uint16_t, 2, 4, 7)
+#endif
+#ifdef HAS_I212TOAR30ROW_LASX
+ANY31CT(I212ToAR30Row_Any_LASX, I212ToAR30Row_LASX, 1, 0, uint16_t, 2, 4, 15)
+#endif
+#ifdef HAS_I410TOARGBROW_LSX
+ANY31CT(I410ToARGBRow_Any_LSX, I410ToARGBRow_LSX, 0, 0, uint16_t, 2, 4, 7)
+#endif
+#ifdef HAS_I410TOARGBROW_LASX
+ANY31CT(I410ToARGBRow_Any_LASX, I410ToARGBRow_LASX, 0, 0, uint16_t, 2, 4, 15)
+#endif
+#ifdef HAS_I410TOAR30ROW_LSX
+ANY31CT(I410ToAR30Row_Any_LSX, I410ToAR30Row_LSX, 0, 0, uint16_t, 2, 4, 7)
+#endif
+#ifdef HAS_I410TOAR30ROW_LASX
+ANY31CT(I410ToAR30Row_Any_LASX, I410ToAR30Row_LASX, 0, 0, uint16_t, 2, 4, 15)
 #endif
 #undef ANY31CT
 
@@ -1316,6 +1424,18 @@ ANY21C(NV21ToRGB24Row_Any_RELAXEDSIMD,
        3,
        15)
 #endif
+#ifdef HAS_NV12TORGB24ROW_LSX
+ANY21C(NV12ToRGB24Row_Any_LSX, NV12ToRGB24Row_LSX, 1, 1, 2, 3, 7)
+#endif
+#ifdef HAS_NV12TORGB24ROW_LASX
+ANY21C(NV12ToRGB24Row_Any_LASX, NV12ToRGB24Row_LASX, 1, 1, 2, 3, 15)
+#endif
+#ifdef HAS_NV21TORGB24ROW_LSX
+ANY21C(NV21ToRGB24Row_Any_LSX, NV21ToRGB24Row_LSX, 1, 1, 2, 3, 7)
+#endif
+#ifdef HAS_NV21TORGB24ROW_LASX
+ANY21C(NV21ToRGB24Row_Any_LASX, NV21ToRGB24Row_LASX, 1, 1, 2, 3, 15)
+#endif
 #undef ANY21C
 
 // Any 2 planes of 16 bit to 1 with yuvconstants
@@ -1377,6 +1497,70 @@ ANY21CT(P410ToAR30Row_Any_NEON, P410ToAR30Row_NEON, 0, 0, uint16_t, 2, 4, 7)
 #endif
 #ifdef HAS_P410TOARGBROW_NEON
 ANY21CT(P410ToARGBRow_Any_NEON, P410ToARGBRow_NEON, 0, 0, uint16_t, 2, 4, 7)
+#endif
+#ifdef HAS_P210TOARGBROW_WASMSIMD
+ANY21CT(P210ToARGBRow_Any_WASMSIMD,
+        P210ToARGBRow_WASMSIMD,
+        1,
+        0,
+        uint16_t,
+        2,
+        4,
+        7)
+#endif
+#ifdef HAS_P210TOAR30ROW_WASMSIMD
+ANY21CT(P210ToAR30Row_Any_WASMSIMD,
+        P210ToAR30Row_WASMSIMD,
+        1,
+        0,
+        uint16_t,
+        2,
+        4,
+        7)
+#endif
+#ifdef HAS_P410TOARGBROW_WASMSIMD
+ANY21CT(P410ToARGBRow_Any_WASMSIMD,
+        P410ToARGBRow_WASMSIMD,
+        0,
+        0,
+        uint16_t,
+        2,
+        4,
+        7)
+#endif
+#ifdef HAS_P410TOAR30ROW_WASMSIMD
+ANY21CT(P410ToAR30Row_Any_WASMSIMD,
+        P410ToAR30Row_WASMSIMD,
+        0,
+        0,
+        uint16_t,
+        2,
+        4,
+        7)
+#endif
+#ifdef HAS_P210TOARGBROW_LSX
+ANY21CT(P210ToARGBRow_Any_LSX, P210ToARGBRow_LSX, 1, 0, uint16_t, 2, 4, 7)
+#endif
+#ifdef HAS_P210TOARGBROW_LASX
+ANY21CT(P210ToARGBRow_Any_LASX, P210ToARGBRow_LASX, 1, 0, uint16_t, 2, 4, 15)
+#endif
+#ifdef HAS_P210TOAR30ROW_LSX
+ANY21CT(P210ToAR30Row_Any_LSX, P210ToAR30Row_LSX, 1, 0, uint16_t, 2, 4, 7)
+#endif
+#ifdef HAS_P210TOAR30ROW_LASX
+ANY21CT(P210ToAR30Row_Any_LASX, P210ToAR30Row_LASX, 1, 0, uint16_t, 2, 4, 15)
+#endif
+#ifdef HAS_P410TOARGBROW_LSX
+ANY21CT(P410ToARGBRow_Any_LSX, P410ToARGBRow_LSX, 0, 0, uint16_t, 2, 4, 7)
+#endif
+#ifdef HAS_P410TOARGBROW_LASX
+ANY21CT(P410ToARGBRow_Any_LASX, P410ToARGBRow_LASX, 0, 0, uint16_t, 2, 4, 15)
+#endif
+#ifdef HAS_P410TOAR30ROW_LSX
+ANY21CT(P410ToAR30Row_Any_LSX, P410ToAR30Row_LSX, 0, 0, uint16_t, 2, 4, 7)
+#endif
+#ifdef HAS_P410TOAR30ROW_LASX
+ANY21CT(P410ToAR30Row_Any_LASX, P410ToAR30Row_LASX, 0, 0, uint16_t, 2, 4, 15)
 #endif
 
 #undef ANY21CT
@@ -3795,8 +3979,26 @@ ANY11M(RGB24MirrorRow_Any_RELAXEDSIMD, RGB24MirrorRow_RELAXEDSIMD, 3, 15)
     memcpy(dst_ptr + np, vout + (MASK + 1 - r), r * BPP);                     \
   }
 
+#ifdef HAS_MIRRORROW_16_SSSE3
+ANY11MT(MirrorRow_16_Any_SSSE3, MirrorRow_16_SSSE3, uint16_t, 2, 7)
+#endif
+#ifdef HAS_MIRRORROW_16_AVX2
+ANY11MT(MirrorRow_16_Any_AVX2, MirrorRow_16_AVX2, uint16_t, 2, 15)
+#endif
 #ifdef HAS_MIRRORROW_16_NEON
 ANY11MT(MirrorRow_16_Any_NEON, MirrorRow_16_NEON, uint16_t, 2, 15)
+#endif
+#ifdef HAS_MIRRORROW_16_LSX
+ANY11MT(MirrorRow_16_Any_LSX, MirrorRow_16_LSX, uint16_t, 2, 7)
+#endif
+#ifdef HAS_MIRRORROW_16_LASX
+ANY11MT(MirrorRow_16_Any_LASX, MirrorRow_16_LASX, uint16_t, 2, 15)
+#endif
+#ifdef HAS_MIRRORROW_16_WASMSIMD
+ANY11MT(MirrorRow_16_Any_WASMSIMD, MirrorRow_16_WASMSIMD, uint16_t, 2, 7)
+#endif
+#ifdef HAS_MIRRORROW_16_RELAXEDSIMD
+ANY11MT(MirrorRow_16_Any_RELAXEDSIMD, MirrorRow_16_RELAXEDSIMD, uint16_t, 2, 7)
 #endif
 #undef ANY11MT
 
@@ -4643,18 +4845,18 @@ ANYDETILE(DetileRow_16_Any_WASMSIMD, DetileRow_16_WASMSIMD, uint16_t, 2, 15)
     SIMD_ALIGNED(uint8_t vout[8 * 2]);                              \
     static_assert((MASK + 1) / 2 <= sizeof(vout) / 2,               \
                   "vout buffer too small");                         \
-    MSAN_MEMSET(vin, 0, sizeof(vin));   /* for msan */              \
-    MSAN_MEMSET(vout, 0, sizeof(vout)); /* for msan */              \
-    int r = width & MASK;                                           \
-    int n = width & ~MASK;                                          \
-    if (n > 0) {                                                    \
-      ANY_SIMD(src_uv, src_tile_stride, dst_u, dst_v, n);           \
-    }                                                               \
-    ptrdiff_t np = n;                                               \
-    memcpy(vin, src_uv + (np / 16) * src_tile_stride, r);           \
-    ANY_SIMD(vin, src_tile_stride, vout, vout + 8, r);              \
-    memcpy(dst_u + np / 2, vout, (r + 1) / 2);                      \
-    memcpy(dst_v + np / 2, vout + 8, (r + 1) / 2);                  \
+    memset(vin, 0, sizeof(vin));        /* for odd width and msan */ \
+    MSAN_MEMSET(vout, 0, sizeof(vout)); /* for msan */               \
+    int r = width & MASK;                                            \
+    int n = width & ~MASK;                                           \
+    if (n > 0) {                                                     \
+      ANY_SIMD(src_uv, src_tile_stride, dst_u, dst_v, n);            \
+    }                                                                \
+    ptrdiff_t np = n;                                                \
+    memcpy(vin, src_uv + (np / 16) * src_tile_stride, r);            \
+    ANY_SIMD(vin, src_tile_stride, vout, vout + 8, r);               \
+    memcpy(dst_u + np / 2, vout, (r + 1) / 2);                       \
+    memcpy(dst_v + np / 2, vout + 8, (r + 1) / 2);                   \
   }
 
 #ifdef HAS_DETILESPLITUVROW_NEON
@@ -4675,7 +4877,7 @@ ANYDETILESPLITUV(DetileSplitUVRow_Any_WASMSIMD, DetileSplitUVRow_WASMSIMD, 15)
     static_assert(MASK + 1 <= sizeof(vin) / 2, "vin buffer too small");        \
     SIMD_ALIGNED(uint8_t vout[32 * 2]);                                        \
     static_assert(2 * (MASK + 1) <= sizeof(vout), "vout buffer too small");    \
-    MSAN_MEMSET(vin, 0, sizeof(vin));   /* for msan */                         \
+    memset(vin, 0, sizeof(vin));        /* for YUY2 and msan */                \
     MSAN_MEMSET(vout, 0, sizeof(vout)); /* for msan */                         \
     int r = width & MASK;                                                      \
     int n = width & ~MASK;                                                     \
@@ -4684,15 +4886,18 @@ ANYDETILESPLITUV(DetileSplitUVRow_Any_WASMSIMD, DetileSplitUVRow_WASMSIMD, 15)
                n);                                                             \
     }                                                                          \
     ptrdiff_t np = n;                                                          \
+    int r_uv = (r + 1) & ~1;                                                   \
     int r0 = (r < 16) ? r : 16;                                                \
+    int r0_uv = (r_uv < 16) ? r_uv : 16;                                       \
     memcpy(vin, src_y + (np / 16) * src_y_tile_stride, r0);                    \
-    memcpy(vin + 32, src_uv + (np / 16) * src_uv_tile_stride, r0);             \
+    memcpy(vin + 32, src_uv + (np / 16) * src_uv_tile_stride, r0_uv);          \
     if (r > 16) {                                                              \
       memcpy(vin + 16, src_y + (np / 16 + 1) * src_y_tile_stride, r - 16);     \
-      memcpy(vin + 48, src_uv + (np / 16 + 1) * src_uv_tile_stride, r - 16);   \
+      memcpy(vin + 48, src_uv + (np / 16 + 1) * src_uv_tile_stride,            \
+             r_uv - 16);                                                       \
     }                                                                          \
     ANY_SIMD(vin, 16, vin + 32, 16, vout, MASK + 1);                           \
-    memcpy(dst_yuy2 + 2 * np, vout, 2 * r);                                    \
+    memcpy(dst_yuy2 + 2 * np, vout, 2 * r_uv);                                 \
   }
 
 #ifdef HAS_DETILETOYUY2_NEON

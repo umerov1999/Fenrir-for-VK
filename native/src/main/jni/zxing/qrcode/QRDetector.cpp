@@ -314,7 +314,8 @@ FinderPatternSets GenerateFinderPatternSets(FinderPatterns& patterns)
 static double EstimateModuleSize(const BitMatrix& image, ConcentricPattern a, ConcentricPattern b)
 {
 	BitMatrixCursorF cur(image, a, b - a);
-	assert(cur.isBlack());
+	if (!cur.isBlack())
+		return -1;
 
 	auto pattern = ReadSymmetricPattern<5>(cur, a.size * 2);
 	if (!pattern || !IsPattern<true>(*pattern, PATTERN))
@@ -783,11 +784,11 @@ DetectorResult DetectPureRMQR(const BitMatrix& image)
 	return {Deflate(image, dimW, dimH, top + moduleSize / 2, left + moduleSize / 2, moduleSize), std::move(pos)};
 }
 
-DetectorResult SampleMQR(const BitMatrix& image, const ConcentricPattern& fp)
+DetectorResults SampleMQR(const BitMatrix& image, const ConcentricPattern& fp)
 {
 	auto fpQuad = FindConcentricPatternCorners(image, fp, fp.size, 2);
 	if (!fpQuad)
-		return {};
+		co_return;
 
 	auto srcQuad = Rectangle(7, 7, 0.5);
 
@@ -828,7 +829,7 @@ DetectorResult SampleMQR(const BitMatrix& image, const ConcentricPattern& fp)
 	}
 
 	if (!bestFI.isValid())
-		return {};
+		co_return;
 
 	const int dim = Version::SymbolSize(bestFI.microVersion, Type::Micro).x;
 
@@ -841,27 +842,32 @@ DetectorResult SampleMQR(const BitMatrix& image, const ConcentricPattern& fp)
 		blackPixels += cur.blackAt(px) + cur.blackAt(py);
 	}
 	if (blackPixels > 2 * dim / 3)
-		return {};
+		co_return;
+
+	// co_yield SampleGrid(image, dim, dim, bestPT); // returning that first has no observable performance benefit
 
 	auto grid = LocalGrid(image, bestPT, {dim, dim});
 
 	using enum LocalGrid::Pattern;
 	auto tr = grid.at({dim - 1, 0}, {-2, 1}).find({{"l", BW}, {"ld", W, {1, -1}}}, 4);
 	auto bl = grid.at({0, dim - 1}, {1, -2}).find({{"u", BW}, {"ur", W, {-1, 1}}}, 4);
-	auto br = grid.at({dim - 1, dim - 1}, {-3, -3}).findCorner(5, {1, 1});
+	auto br = grid.at({dim - 1, dim - 1}, {-3, -3}).findCorner(6, {1, 1});
 
-	bestPT = PerspectiveTransform(Rectangle(dim, dim, 0.5),
-								  {bestPT({0.5, 0.5}), tr.value_or(bestPT({dim - 0.5, 0.5})),
-								   br.value_or(bestPT({dim - 0.5, dim - 0.5})), bl.value_or(bestPT({0.5, dim - 0.5}))});
+	auto tunedPT = PerspectiveTransform(Rectangle(dim, dim, 0.5),
+										{bestPT({0.5, 0.5}), tr.value_or(bestPT({dim - 0.5, 0.5})),
+										 br.value_or(bestPT({dim - 0.5, dim - 0.5})), bl.value_or(bestPT({0.5, dim - 0.5}))});
 
-	return SampleGrid(image, dim, dim, bestPT);
+	co_yield SampleGrid(image, dim, dim, tunedPT);
+
+	// fall back to the transform based on the finder pattern alone (findCorner can fail when corner modules are white)
+	co_yield SampleGrid(image, dim, dim, bestPT);
 }
 
-DetectorResult SampleRMQR(const BitMatrix& image, const ConcentricPattern& fp)
+DetectorResults SampleRMQR(const BitMatrix& image, const ConcentricPattern& fp)
 {
 	auto fpQuad = FindConcentricPatternCorners(image, fp, fp.size, 2);
 	if (!fpQuad)
-		return {};
+		co_return;
 
 	auto srcQuad = Rectangle(7, 7, 0.5);
 
@@ -900,12 +906,12 @@ DetectorResult SampleRMQR(const BitMatrix& image, const ConcentricPattern& fp)
 	}
 
 	if (!bestFI.isValid())
-		return {};
+		co_return;
 
 	const PointI dim = Version::SymbolSize(bestFI.microVersion, Type::rMQR);
 	const Version* version = Version::rMQR(bestFI.microVersion);
 	if (!version)
-		return {};
+		co_return;
 
 	auto mod2Pix = bestPT;
 	auto grid = LocalGrid(image, mod2Pix, dim);
@@ -919,13 +925,14 @@ DetectorResult SampleRMQR(const BitMatrix& image, const ConcentricPattern& fp)
 	apP.set(0, 0, mod2Pix(centered(PointI{0, 0})));         // tl fp corner
 	apP.set(0, 1, mod2Pix(centered(PointI{0, dim.y - 1}))); // bl fp corner
 	if (dim.y > 9)
-		apP.set(0, 1,
-				grid.at({0, dim.y - 1}, {1, -1})
-					.find({ // bl corner finder pattern
-						{"ru", B, {}, 2},
-						{"ru", W, {-1, 1}, R},
-						{"ld", WB, {1, -1}, 1},
-					}));
+		if (auto bl = grid.at({0, dim.y - 1}, {1, -1})
+						  .find({
+							  // bl corner finder pattern
+							  {"ru", B, {}, 2},
+							  {"ru", W, {-1, 1}, R},
+							  {"ld", WB, {1, -1}, 1},
+						  }))
+			apP.set(0, 1, bl);
 
 	for (int i = 1; i < Size(apM) - 1; ++i) {
 		auto tr = grid.at({apM[i], 0}, {0, 2})
@@ -982,7 +989,7 @@ DetectorResult SampleRMQR(const BitMatrix& image, const ConcentricPattern& fp)
 	if (tr && br)
 		mod2Pix = PerspectiveTransform(Rectangle(dim.x, dim.y, 0.5), {*apP(0, 0), *tr, *br, *apP(0, 1)});
 
-	return SampleGrid(image, dim.x, dim.y, mod2Pix, std::move(apP), apM, std::vector{0, dim.y - 1});
+	co_yield SampleGrid(image, dim.x, dim.y, mod2Pix, std::move(apP), apM, std::vector{0, dim.y - 1});
 }
 
 } // namespace ZXing::QRCode

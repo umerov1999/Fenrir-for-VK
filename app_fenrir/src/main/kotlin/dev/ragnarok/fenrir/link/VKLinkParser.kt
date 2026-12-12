@@ -87,7 +87,7 @@ object VKLinkParser {
         val PATTERN_FEED_SEARCH: Regex = Regex("vk\\.(?:ru|com|me)/feed\\?q=([^&]*)&section=search")
         val PATTERN_FENRIR_TRACK: Regex = Regex("vk\\.(?:ru|com|me)/audio/(-?\\d*)_(\\d*)") //+
         val PATTERN_CATALOG_V2_SECTION: Regex =
-            Regex("vk\\.(?:ru|com|me)/audio\\?section=([\\w.]+)") //+
+            Regex("vk\\.(?:ru|com|me)(?:/|)audio(?:/|)\\?section=([\\w.]+)") //+
         val PATTERN_FENRIR_SERVER_TRACK_HASH: Regex = Regex("hash=([^&]*)")
 
         val PATTERN_APP: Regex = Regex("vk\\.(?:ru|com|me)/app(-?\\d*)")

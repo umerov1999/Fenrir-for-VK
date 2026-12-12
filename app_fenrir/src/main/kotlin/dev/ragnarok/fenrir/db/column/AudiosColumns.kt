@@ -12,6 +12,7 @@ object AudiosColumns : BaseColumns {
     const val TITLE = "title"
     const val DURATION = "duration"
     const val URL = "url"
+    const val STREAM_TYPE = "stream_type"
     const val DATE = "date"
     const val ALBUM_ID = "albumId"
     const val ALBUM_OWNER_ID = "album_owner_id"

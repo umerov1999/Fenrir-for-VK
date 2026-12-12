@@ -178,19 +178,6 @@ class ChatAttachmentAudioPresenter(peerId: Long, accountId: Long, savedInstanceS
             })
     }
 
-    fun fireGetLyrics(audio: Audio) {
-        appendJob(
-            audioInteractor.getLyrics(accountId, audio)
-                .fromIOToMain({
-                    view?.onAudioLyricsReceived(
-                        it,
-                        audio
-                    )
-                }) {
-                    view?.showThrowable(it)
-                })
-    }
-
     fun firePrepareDownload(position: Int, audio: Audio) {
         tmpDownloadPos = position
         tmpDownloadAudio = audio

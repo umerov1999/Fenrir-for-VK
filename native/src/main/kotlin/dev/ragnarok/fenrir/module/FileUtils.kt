@@ -6,10 +6,11 @@ object FileUtils {
     private external fun getThreadsCountNative(): Int
     private external fun listDirRecursiveNative(dir: String, listener: ListDirRecursive)
     private external fun listDirRecursiveNativePointer(dir: String, pointer: Long)
-    private external fun audioTagStripNative(audioFile: String): Boolean
-    private external fun videoTagStripNative(file: String): Boolean
-    private external fun audioTagModifyNative(
-        audioFile: String,
+    private external fun flacTagStripNative(flacFile: String): Boolean
+    private external fun mpegTagStripNative(mpegFile: String): Boolean
+    private external fun mp4TagStripNative(mp4File: String): Boolean
+    private external fun mpegTagModifyNative(
+        mpegFile: String,
         coverFile: String?,
         coverMimeType: String?,
         title: String?,
@@ -19,8 +20,19 @@ object FileUtils {
         comment: String?
     ): Boolean
 
-    private external fun videoTagModifyNative(
-        file: String,
+    private external fun flacTagModifyNative(
+        flacFile: String,
+        coverFile: String?,
+        coverMimeType: String?,
+        title: String?,
+        artist: String?,
+        albumTitle: String?,
+        ifGenre: String?,
+        comment: String?
+    ): Boolean
+
+    private external fun mp4TagModifyNative(
+        mp4File: String,
         coverFile: String?,
         title: String?,
         artist: String?,
@@ -29,16 +41,20 @@ object FileUtils {
         comment: String?
     ): Boolean
 
-    fun audioTagStrip(audioFile: String): Boolean {
-        return audioTagStripNative(audioFile)
+    fun flacTagStrip(flacFile: String): Boolean {
+        return flacTagStripNative(flacFile)
     }
 
-    fun videoTagStrip(file: String): Boolean {
-        return videoTagStripNative(file)
+    fun mpegTagStrip(mpegFile: String): Boolean {
+        return mpegTagStripNative(mpegFile)
     }
 
-    fun audioTagModify(
-        audioFile: String,
+    fun mp4TagStrip(mp4File: String): Boolean {
+        return mp4TagStripNative(mp4File)
+    }
+
+    fun flacTagModify(
+        flacFile: String,
         coverFile: String?,
         coverMimeType: String?,
         title: String?,
@@ -47,8 +63,8 @@ object FileUtils {
         ifGenre: String?,
         comment: String?
     ): Boolean {
-        return audioTagModifyNative(
-            audioFile,
+        return flacTagModifyNative(
+            flacFile,
             coverFile,
             coverMimeType,
             title,
@@ -59,8 +75,30 @@ object FileUtils {
         )
     }
 
-    fun videoTagModify(
-        file: String,
+    fun mpegTagModify(
+        mpegFile: String,
+        coverFile: String?,
+        coverMimeType: String?,
+        title: String?,
+        artist: String?,
+        albumTitle: String?,
+        ifGenre: String?,
+        comment: String?
+    ): Boolean {
+        return mpegTagModifyNative(
+            mpegFile,
+            coverFile,
+            coverMimeType,
+            title,
+            artist,
+            albumTitle,
+            ifGenre,
+            comment
+        )
+    }
+
+    fun mp4TagModify(
+        mp4File: String,
         coverFile: String?,
         title: String?,
         artist: String?,
@@ -68,8 +106,8 @@ object FileUtils {
         ifGenre: String?,
         comment: String?
     ): Boolean {
-        return videoTagModifyNative(
-            file,
+        return mp4TagModifyNative(
+            mp4File,
             coverFile,
             title,
             artist,

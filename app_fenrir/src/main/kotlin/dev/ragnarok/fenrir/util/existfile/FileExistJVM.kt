@@ -61,7 +61,10 @@ class FileExistJVM : AbsFileExist {
             reader.consumeNextToken(LexerMode.LIST.begin)
             val locale = Utils.appLocale
             while (reader.canConsumeValue()) {
-                RemoteAudios.add(reader.consumeStringLenient().lowercase(locale))
+                val value = reader.consumeStringLenient().lowercase(locale).substringBeforeLast(".")
+                if (value.nonNullNoEmpty()) {
+                    RemoteAudios.add(value)
+                }
                 reader.tryConsumeComma()
             }
             reader.consumeNextToken(LexerMode.LIST.end)
@@ -146,6 +149,14 @@ class FileExistJVM : AbsFileExist {
         setBusy(false)
     }
 
+    override fun removeAudio(file: String) {
+        if (!setBusy(true)) {
+            return
+        }
+        CachedAudios.remove(file.lowercase(Utils.appLocale))
+        setBusy(false)
+    }
+
     override fun addPhoto(file: String) {
         if (!setBusy(true)) {
             return
@@ -176,7 +187,12 @@ class FileExistJVM : AbsFileExist {
             CachedAudios.clear()
             val locale = Utils.appLocale
             for (u in file_list) {
-                if (u.isFile) CachedAudios.add(u.name.lowercase(locale))
+                if (u.isFile) {
+                    val nameOnly = u.nameWithoutExtension.lowercase(locale)
+                    if (nameOnly.isNotEmpty()) {
+                        CachedAudios.add(nameOnly)
+                    }
+                }
             }
             setBusy(false)
             emit(true)

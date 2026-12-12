@@ -274,13 +274,27 @@ class AudioDuplicateDialog :
             newAudio: Audio?,
             oldAudio: DownloadWorkUtils.DownloadInfo
         ): AudioDuplicateDialog? {
-            val oldMp3 = getAudioContent(context, oldAudio.build(), aid)
+            val oldMp3 = getAudioContent(
+                context,
+                DownloadWorkUtils.DownloadInfo(oldAudio.file, oldAudio.path, "mp3").build(),
+                aid
+            )
             val oldM4A = getAudioContent(
                 context,
                 DownloadWorkUtils.DownloadInfo(oldAudio.file, oldAudio.path, "m4a").build(),
                 aid
             )
-            val old = oldMp3 ?: oldM4A
+            val oldFlac = getAudioContent(
+                context,
+                DownloadWorkUtils.DownloadInfo(oldAudio.file, oldAudio.path, "flac").build(),
+                aid
+            )
+            val old = when {
+                oldFlac != null -> oldFlac
+                oldMp3 != null -> oldMp3
+                oldM4A != null -> oldM4A
+                else -> null
+            }
             val args = Bundle()
             args.putLong(Extra.ACCOUNT_ID, aid)
             args.putParcelable(Extra.NEW, newAudio)

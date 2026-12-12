@@ -54,35 +54,6 @@ void ScaleARGBRowDown2_LSX(const uint8_t* src_argb,
       : "memory", "$vr0", "$vr1");
 }
 
-void ScaleARGBRowDown2Linear_LSX(const uint8_t* src_argb,
-                                 ptrdiff_t src_stride,
-                                 uint8_t* dst_argb,
-                                 int dst_width) {
-  (void)src_stride;
-  asm volatile(
-      "srai.w           %[w], %[w], 2                  \n"
-      "blez             %[w], 2f                       \n"
-
-      "1:                                              \n"
-      "vld              $vr0, %[src], 0                \n"
-      "vld              $vr1, %[src], 16               \n"
-      "vpickev.w        $vr2, $vr1, $vr0               \n"
-      "vpickod.w        $vr3, $vr1, $vr0               \n"
-      "vavgr.bu         $vr0, $vr3, $vr2               \n"
-      "vst              $vr0, %[dst], 0                \n"
-      "addi.d           %[src], %[src], 32             \n"
-      "addi.d           %[dst], %[dst], 16             \n"
-      "addi.w           %[w], %[w], -1                 \n"
-      "bnez             %[w], 1b                       \n"
-
-      "2:                                              \n"
-      : [src] "+r"(src_argb),  // %[src]
-        [dst] "+r"(dst_argb),  // %[dst]
-        [w] "+r"(dst_width)    // %[w]
-      :
-      : "memory", "$vr0", "$vr1", "$vr2", "$vr3");
-}
-
 void ScaleARGBRowDown2Box_LSX(const uint8_t* src_argb,
                               ptrdiff_t src_stride,
                               uint8_t* dst_argb,
@@ -267,35 +238,6 @@ void ScaleRowDown2_LSX(const uint8_t* src_ptr,
       : "memory", "$vr0", "$vr1");
 }
 
-void ScaleRowDown2Linear_LSX(const uint8_t* src_ptr,
-                             ptrdiff_t src_stride,
-                             uint8_t* dst,
-                             int dst_width) {
-  (void)src_stride;
-  asm volatile(
-      "srai.w           %[w], %[w], 4                  \n"
-      "blez             %[w], 2f                       \n"
-
-      "1:                                              \n"
-      "vld              $vr0, %[src], 0                \n"
-      "vld              $vr1, %[src], 16               \n"
-      "vpickev.b        $vr2, $vr1, $vr0               \n"
-      "vpickod.b        $vr3, $vr1, $vr0               \n"
-      "vavgr.bu         $vr0, $vr3, $vr2               \n"
-      "vst              $vr0, %[dst], 0                \n"
-      "addi.d           %[src], %[src], 32             \n"
-      "addi.d           %[dst], %[dst], 16             \n"
-      "addi.w           %[w], %[w], -1                 \n"
-      "bnez             %[w], 1b                       \n"
-
-      "2:                                              \n"
-      : [src] "+r"(src_ptr),  // %[src]
-        [dst] "+r"(dst),      // %[dst]
-        [w] "+r"(dst_width)   // %[w]
-      :
-      : "memory", "$vr0", "$vr1", "$vr2", "$vr3");
-}
-
 void ScaleRowDown2Box_LSX(const uint8_t* src_ptr,
                           ptrdiff_t src_stride,
                           uint8_t* dst,
@@ -334,6 +276,73 @@ void ScaleRowDown2Box_LSX(const uint8_t* src_ptr,
         "$vr7");
 }
 #endif  // HAS_SCALEROWDOWN2_LSX
+
+#ifdef HAS_SCALEROWDOWN2_16_LSX
+void ScaleRowDown2_16_LSX(const uint16_t* src_ptr,
+                          ptrdiff_t src_stride,
+                          uint16_t* dst,
+                          int dst_width) {
+  (void)src_stride;
+  asm volatile(
+      "srai.w           %[w], %[w], 3                  \n"
+      "blez             %[w], 2f                       \n"
+
+      "1:                                              \n"
+      "vld              $vr0, %[src], 0                \n"
+      "vld              $vr1, %[src], 16               \n"
+      "vpickod.h        $vr0, $vr1, $vr0               \n"
+      "vst              $vr0, %[dst], 0                \n"
+      "addi.d           %[src], %[src], 32             \n"
+      "addi.d           %[dst], %[dst], 16             \n"
+      "addi.w           %[w], %[w], -1                 \n"
+      "bnez             %[w], 1b                       \n"
+
+      "2:                                              \n"
+      : [src] "+r"(src_ptr),  // %[src]
+        [dst] "+r"(dst),      // %[dst]
+        [w] "+r"(dst_width)   // %[w]
+      :
+      : "memory", "$vr0", "$vr1");
+}
+
+void ScaleRowDown2Box_16_LSX(const uint16_t* src_ptr,
+                             ptrdiff_t src_stride,
+                             uint16_t* dst,
+                             int dst_width) {
+  const uint16_t* src_nex = src_ptr + src_stride;
+  asm volatile(
+      "srai.w           %[w], %[w], 3                  \n"
+      "blez             %[w], 2f                       \n"
+
+      "1:                                              \n"
+      "vld              $vr0, %[src], 0                \n"
+      "vld              $vr1, %[src], 16               \n"
+      "vld              $vr2, %[nex], 0                \n"
+      "vld              $vr3, %[nex], 16               \n"
+      "vaddwev.w.hu     $vr4, $vr0, $vr2               \n"
+      "vaddwod.w.hu     $vr5, $vr0, $vr2               \n"
+      "vaddwev.w.hu     $vr6, $vr1, $vr3               \n"
+      "vaddwod.w.hu     $vr7, $vr1, $vr3               \n"
+      "vadd.w           $vr4, $vr4, $vr5               \n"
+      "vadd.w           $vr6, $vr6, $vr7               \n"
+      "vsrarni.h.w      $vr6, $vr4, 2                  \n"
+      "vst              $vr6, %[dst], 0                \n"
+      "addi.d           %[src], %[src], 32             \n"
+      "addi.d           %[nex], %[nex], 32             \n"
+      "addi.d           %[dst], %[dst], 16             \n"
+      "addi.w           %[w], %[w], -1                 \n"
+      "bnez             %[w], 1b                       \n"
+
+      "2:                                              \n"
+      : [src] "+r"(src_ptr),  // %[src]
+        [nex] "+r"(src_nex),  // %[nex]
+        [dst] "+r"(dst),      // %[dst]
+        [w] "+r"(dst_width)   // %[w]
+      :
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5", "$vr6",
+        "$vr7");
+}
+#endif  // HAS_SCALEROWDOWN2_16_LSX
 
 #ifdef HAS_SCALEROWDOWN4_LSX
 void ScaleRowDown4_LSX(const uint8_t* src_ptr,
@@ -618,6 +627,39 @@ void ScaleAddRow_LSX(const uint8_t* src_ptr, uint16_t* dst_ptr, int src_width) {
 }
 #endif  // HAS_SCALEADDROW_LSX
 
+#ifdef HAS_SCALEADDROW_16_LSX
+void ScaleAddRow_16_LSX(const uint16_t* src_ptr,
+                        uint32_t* dst_ptr,
+                        int src_width) {
+  asm volatile(
+      "srai.w           %[w], %[w], 3                  \n"
+      "blez             %[w], 2f                       \n"
+      "vldi             $vr0, 0                        \n"
+
+      "1:                                              \n"
+      "vld              $vr1, %[src], 0                \n"
+      "vld              $vr2, %[dst], 0                \n"
+      "vld              $vr3, %[dst], 16               \n"
+      "vilvl.h          $vr4, $vr0, $vr1               \n"
+      "vilvh.h          $vr5, $vr0, $vr1               \n"
+      "vadd.w           $vr2, $vr2, $vr4               \n"
+      "vadd.w           $vr3, $vr3, $vr5               \n"
+      "vst              $vr2, %[dst], 0                \n"
+      "vst              $vr3, %[dst], 16               \n"
+      "addi.d           %[src], %[src], 16             \n"
+      "addi.d           %[dst], %[dst], 32             \n"
+      "addi.w           %[w], %[w], -1                 \n"
+      "bnez             %[w], 1b                       \n"
+
+      "2:                                              \n"
+      : [src] "+r"(src_ptr),  // %[src]
+        [dst] "+r"(dst_ptr),  // %[dst]
+        [w] "+r"(src_width)   // %[w]
+      :
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5");
+}
+#endif  // HAS_SCALEADDROW_16_LSX
+
 #if defined(HAS_SCALEUVADDCOLS3_LSX) || defined(HAS_SCALEUVADDCOLS3_LASX)
 static const uint8_t kScaleUVAddCols3Shuf[] = {
     0, 1, 2,  3,  12, 13, 14, 15, 24, 25, 26, 27, 4,  5,  6,  7,
@@ -685,8 +727,9 @@ void ScaleUVAddCols3_LSX(int dst_width,
 }
 #endif  // HAS_SCALEUVADDCOLS3_LSX
 
-#if defined(HAS_SCALEFILTERCOLS_LSX) || defined(HAS_SCALEARGBCOLS_LSX) || \
-    defined(HAS_SCALEARGBFILTERCOLS_LSX) || defined(HAS_SCALEUVFILTERCOLS_LSX)
+#if defined(HAS_SCALEFILTERCOLS_LSX) || defined(HAS_SCALEFILTERCOLS_16_LSX) || \
+    defined(HAS_SCALEARGBCOLS_LSX) || defined(HAS_SCALEARGBFILTERCOLS_LSX) ||  \
+    defined(HAS_SCALEUVFILTERCOLS_LSX)
 static const uint64_t kRamp0123[2] = {0x0000000100000000ULL,
                                       0x0000000300000002ULL};
 #endif
@@ -767,6 +810,81 @@ void ScaleFilterCols_LSX(uint8_t* dst_ptr,
   }
 }
 #endif  // HAS_SCALEFILTERCOLS_LSX
+
+#ifdef HAS_SCALEFILTERCOLS_16_LSX
+void ScaleFilterCols_16_LSX(uint16_t* dst_ptr,
+                            const uint16_t* src_ptr,
+                            int dst_width,
+                            int x,
+                            int dx) {
+  if (dst_width <= 0) {
+    return;
+  }
+  int64_t x_last = (int64_t)x + (int64_t)(dst_width - 1) * (int64_t)dx;
+  if (x < 0 || x_last < 0 || x_last > 0x7fff0000LL) {
+    ScaleFilterCols_16_C(dst_ptr, src_ptr, dst_width, x, dx);
+    return;
+  }
+  ptrdiff_t np = dst_width & ~3;
+  int rem = dst_width & 3;
+  ptrdiff_t i0, i1, i2, i3;
+  uint32_t p0, p1;
+  int c_ffff = 0xffff;
+  int c_8000 = 0x8000;
+  asm volatile(
+      "srai.w           %[w], %[w], 2                  \n"
+      "blez             %[w], 2f                       \n"
+      "vld              $vr0, %[ramp], 0               \n"
+      "vreplgr2vr.w     $vr1, %[dx]                    \n"
+      "vreplgr2vr.w     $vr2, %[x]                     \n"
+      "vmul.w           $vr0, $vr1, $vr0               \n"
+      "vslli.w          $vr1, $vr1, 2                  \n"
+      "vadd.w           $vr2, $vr2, $vr0               \n"
+      "vreplgr2vr.w     $vr3, %[c_ffff]                \n"
+      "vreplgr2vr.w     $vr4, %[c_8000]                \n"
+
+      "1:                                              \n"
+      "vsrli.w          $vr5, $vr2, 16                 \n"
+      "vslli.w          $vr5, $vr5, 1                  \n"
+      "vand.v           $vr6, $vr2, $vr3               \n"
+      "vadd.w           $vr2, $vr2, $vr1               \n"
+      "vpickve2gr.w     %[i0], $vr5, 0                 \n"
+      "vpickve2gr.w     %[i1], $vr5, 1                 \n"
+      "vpickve2gr.w     %[i2], $vr5, 2                 \n"
+      "vpickve2gr.w     %[i3], $vr5, 3                 \n"
+      "ldx.w            %[p0], %[src], %[i0]           \n"
+      "ldx.w            %[p1], %[src], %[i1]           \n"
+      "vinsgr2vr.w      $vr5, %[p0], 0                 \n"
+      "vinsgr2vr.w      $vr5, %[p1], 1                 \n"
+      "ldx.w            %[p0], %[src], %[i2]           \n"
+      "ldx.w            %[p1], %[src], %[i3]           \n"
+      "vinsgr2vr.w      $vr5, %[p0], 2                 \n"
+      "vinsgr2vr.w      $vr5, %[p1], 3                 \n"
+      "vand.v           $vr0, $vr5, $vr3               \n"  // a
+      "vsrli.w          $vr5, $vr5, 16                 \n"  // b
+      "vsub.w           $vr5, $vr5, $vr0               \n"  // b - a
+      "vslli.w          $vr0, $vr0, 16                 \n"  // a << 16
+      "vadd.w           $vr0, $vr0, $vr4               \n"  // + 0x8000
+      "vmadd.w          $vr0, $vr5, $vr6               \n"  // + (b - a) * f
+      "vpickod.h        $vr0, $vr0, $vr0               \n"  // >> 16 & pack
+      "vstelm.d         $vr0, %[dst], 0, 0             \n"
+      "addi.d           %[dst], %[dst], 8              \n"
+      "addi.w           %[w], %[w], -1                 \n"
+      "bnez             %[w], 1b                       \n"
+
+      "2:                                              \n"
+      : [dst] "+r"(dst_ptr), [w] "+r"(dst_width), [i0] "=&r"(i0),
+        [i1] "=&r"(i1), [i2] "=&r"(i2), [i3] "=&r"(i3), [p0] "=&r"(p0),
+        [p1] "=&r"(p1)
+      : [src] "r"(src_ptr), [x] "r"(x), [dx] "r"(dx), [c_ffff] "r"(c_ffff),
+        [c_8000] "r"(c_8000), [ramp] "r"(kRamp0123)
+      : "memory", "$vr0", "$vr1", "$vr2", "$vr3", "$vr4", "$vr5", "$vr6");
+  if (rem) {
+    ScaleFilterCols_16_C(dst_ptr, src_ptr, rem,
+                         (int)((uint32_t)x + (uint32_t)np * (uint32_t)dx), dx);
+  }
+}
+#endif  // HAS_SCALEFILTERCOLS_16_LSX
 
 #ifdef HAS_SCALEARGBCOLS_LSX
 void ScaleARGBCols_LSX(uint8_t* dst_argb,
@@ -1295,36 +1413,6 @@ void ScaleARGBRowDown2_LASX(const uint8_t* src_argb,
       : "memory", "$xr0", "$xr1");
 }
 
-void ScaleARGBRowDown2Linear_LASX(const uint8_t* src_argb,
-                                  ptrdiff_t src_stride,
-                                  uint8_t* dst_argb,
-                                  int dst_width) {
-  (void)src_stride;
-  asm volatile(
-      "srai.w           %[w], %[w], 3                  \n"
-      "blez             %[w], 2f                       \n"
-
-      "1:                                              \n"
-      "xvld             $xr0, %[src], 0                \n"
-      "xvld             $xr1, %[src], 32               \n"
-      "xvpickev.w       $xr2, $xr1, $xr0               \n"
-      "xvpickod.w       $xr3, $xr1, $xr0               \n"
-      "xvavgr.bu        $xr0, $xr3, $xr2               \n"
-      "xvpermi.d        $xr0, $xr0, 0xd8               \n"
-      "xvst             $xr0, %[dst], 0                \n"
-      "addi.d           %[src], %[src], 64             \n"
-      "addi.d           %[dst], %[dst], 32             \n"
-      "addi.w           %[w], %[w], -1                 \n"
-      "bnez             %[w], 1b                       \n"
-
-      "2:                                              \n"
-      : [src] "+r"(src_argb),  // %[src]
-        [dst] "+r"(dst_argb),  // %[dst]
-        [w] "+r"(dst_width)    // %[w]
-      :
-      : "memory", "$xr0", "$xr1", "$xr2", "$xr3");
-}
-
 void ScaleARGBRowDown2Box_LASX(const uint8_t* src_argb,
                                ptrdiff_t src_stride,
                                uint8_t* dst_argb,
@@ -1549,36 +1637,6 @@ void ScaleRowDown2_LASX(const uint8_t* src_ptr,
       : "memory", "$xr0", "$xr1");
 }
 
-void ScaleRowDown2Linear_LASX(const uint8_t* src_ptr,
-                              ptrdiff_t src_stride,
-                              uint8_t* dst,
-                              int dst_width) {
-  (void)src_stride;
-  asm volatile(
-      "srai.w           %[w], %[w], 5                  \n"
-      "blez             %[w], 2f                       \n"
-
-      "1:                                              \n"
-      "xvld             $xr0, %[src], 0                \n"
-      "xvld             $xr1, %[src], 32               \n"
-      "xvpickev.b       $xr2, $xr1, $xr0               \n"
-      "xvpickod.b       $xr3, $xr1, $xr0               \n"
-      "xvavgr.bu        $xr0, $xr3, $xr2               \n"
-      "xvpermi.d        $xr0, $xr0, 0xd8               \n"
-      "xvst             $xr0, %[dst], 0                \n"
-      "addi.d           %[src], %[src], 64             \n"
-      "addi.d           %[dst], %[dst], 32             \n"
-      "addi.w           %[w], %[w], -1                 \n"
-      "bnez             %[w], 1b                       \n"
-
-      "2:                                              \n"
-      : [src] "+r"(src_ptr),  // %[src]
-        [dst] "+r"(dst),      // %[dst]
-        [w] "+r"(dst_width)   // %[w]
-      :
-      : "memory", "$xr0", "$xr1", "$xr2", "$xr3");
-}
-
 void ScaleRowDown2Box_LASX(const uint8_t* src_ptr,
                            ptrdiff_t src_stride,
                            uint8_t* dst,
@@ -1618,6 +1676,75 @@ void ScaleRowDown2Box_LASX(const uint8_t* src_ptr,
         "$xr7");
 }
 #endif  // HAS_SCALEROWDOWN2_LASX
+
+#ifdef HAS_SCALEROWDOWN2_16_LASX
+void ScaleRowDown2_16_LASX(const uint16_t* src_ptr,
+                           ptrdiff_t src_stride,
+                           uint16_t* dst,
+                           int dst_width) {
+  (void)src_stride;
+  asm volatile(
+      "srai.w           %[w], %[w], 4                  \n"
+      "blez             %[w], 2f                       \n"
+
+      "1:                                              \n"
+      "xvld             $xr0, %[src], 0                \n"
+      "xvld             $xr1, %[src], 32               \n"
+      "xvpickod.h       $xr0, $xr1, $xr0               \n"
+      "xvpermi.d        $xr0, $xr0, 0xd8               \n"
+      "xvst             $xr0, %[dst], 0                \n"
+      "addi.d           %[src], %[src], 64             \n"
+      "addi.d           %[dst], %[dst], 32             \n"
+      "addi.w           %[w], %[w], -1                 \n"
+      "bnez             %[w], 1b                       \n"
+
+      "2:                                              \n"
+      : [src] "+r"(src_ptr),  // %[src]
+        [dst] "+r"(dst),      // %[dst]
+        [w] "+r"(dst_width)   // %[w]
+      :
+      : "memory", "$xr0", "$xr1");
+}
+
+void ScaleRowDown2Box_16_LASX(const uint16_t* src_ptr,
+                              ptrdiff_t src_stride,
+                              uint16_t* dst,
+                              int dst_width) {
+  const uint16_t* src_nex = src_ptr + src_stride;
+  asm volatile(
+      "srai.w           %[w], %[w], 4                  \n"
+      "blez             %[w], 2f                       \n"
+
+      "1:                                              \n"
+      "xvld             $xr0, %[src], 0                \n"
+      "xvld             $xr1, %[src], 32               \n"
+      "xvld             $xr2, %[nex], 0                \n"
+      "xvld             $xr3, %[nex], 32               \n"
+      "xvaddwev.w.hu    $xr4, $xr0, $xr2               \n"
+      "xvaddwod.w.hu    $xr5, $xr0, $xr2               \n"
+      "xvaddwev.w.hu    $xr6, $xr1, $xr3               \n"
+      "xvaddwod.w.hu    $xr7, $xr1, $xr3               \n"
+      "xvadd.w          $xr4, $xr4, $xr5               \n"
+      "xvadd.w          $xr6, $xr6, $xr7               \n"
+      "xvsrarni.h.w     $xr6, $xr4, 2                  \n"
+      "xvpermi.d        $xr6, $xr6, 0xd8               \n"
+      "xvst             $xr6, %[dst], 0                \n"
+      "addi.d           %[src], %[src], 64             \n"
+      "addi.d           %[nex], %[nex], 64             \n"
+      "addi.d           %[dst], %[dst], 32             \n"
+      "addi.w           %[w], %[w], -1                 \n"
+      "bnez             %[w], 1b                       \n"
+
+      "2:                                              \n"
+      : [src] "+r"(src_ptr),  // %[src]
+        [nex] "+r"(src_nex),  // %[nex]
+        [dst] "+r"(dst),      // %[dst]
+        [w] "+r"(dst_width)   // %[w]
+      :
+      : "memory", "$xr0", "$xr1", "$xr2", "$xr3", "$xr4", "$xr5", "$xr6",
+        "$xr7");
+}
+#endif  // HAS_SCALEROWDOWN2_16_LASX
 
 #ifdef HAS_SCALEROWDOWN4_LASX
 void ScaleRowDown4_LASX(const uint8_t* src_ptr,
@@ -1892,6 +2019,40 @@ void ScaleAddRow_LASX(const uint8_t* src_ptr,
 }
 #endif  // HAS_SCALEADDROW_LASX
 
+#ifdef HAS_SCALEADDROW_16_LASX
+void ScaleAddRow_16_LASX(const uint16_t* src_ptr,
+                         uint32_t* dst_ptr,
+                         int src_width) {
+  asm volatile(
+      "srai.w           %[w], %[w], 4                  \n"
+      "blez             %[w], 2f                       \n"
+      "xvldi            $xr0, 0                        \n"
+
+      "1:                                              \n"
+      "xvld             $xr1, %[src], 0                \n"
+      "xvld             $xr2, %[dst], 0                \n"
+      "xvld             $xr3, %[dst], 32               \n"
+      "xvpermi.d        $xr1, $xr1, 0xd8               \n"
+      "xvilvl.h         $xr4, $xr0, $xr1               \n"
+      "xvilvh.h         $xr5, $xr0, $xr1               \n"
+      "xvadd.w          $xr2, $xr2, $xr4               \n"
+      "xvadd.w          $xr3, $xr3, $xr5               \n"
+      "xvst             $xr2, %[dst], 0                \n"
+      "xvst             $xr3, %[dst], 32               \n"
+      "addi.d           %[src], %[src], 32             \n"
+      "addi.d           %[dst], %[dst], 64             \n"
+      "addi.w           %[w], %[w], -1                 \n"
+      "bnez             %[w], 1b                       \n"
+
+      "2:                                              \n"
+      : [src] "+r"(src_ptr),  // %[src]
+        [dst] "+r"(dst_ptr),  // %[dst]
+        [w] "+r"(src_width)   // %[w]
+      :
+      : "memory", "$xr0", "$xr1", "$xr2", "$xr3", "$xr4", "$xr5");
+}
+#endif  // HAS_SCALEADDROW_16_LASX
+
 #ifdef HAS_SCALEUVADDCOLS3_LASX
 void ScaleUVAddCols3_LASX(int dst_width,
                           int scaleval,
@@ -1948,8 +2109,9 @@ void ScaleUVAddCols3_LASX(int dst_width,
 }
 #endif  // HAS_SCALEUVADDCOLS3_LASX
 
-#if defined(HAS_SCALEFILTERCOLS_LASX) || defined(HAS_SCALEARGBCOLS_LASX) || \
-    defined(HAS_SCALEARGBFILTERCOLS_LASX) ||                                \
+#if defined(HAS_SCALEFILTERCOLS_LASX) ||                                       \
+    defined(HAS_SCALEFILTERCOLS_16_LASX) || defined(HAS_SCALEARGBCOLS_LASX) || \
+    defined(HAS_SCALEARGBFILTERCOLS_LASX) ||                                   \
     defined(HAS_SCALEUVFILTERCOLS_LASX)
 static const uint64_t kRamp01234567[4] = {
     0x0000000100000000ULL, 0x0000000300000002ULL, 0x0000000500000004ULL,
@@ -2045,6 +2207,94 @@ void ScaleFilterCols_LASX(uint8_t* dst_ptr,
   }
 }
 #endif  // HAS_SCALEFILTERCOLS_LASX
+
+#ifdef HAS_SCALEFILTERCOLS_16_LASX
+void ScaleFilterCols_16_LASX(uint16_t* dst_ptr,
+                             const uint16_t* src_ptr,
+                             int dst_width,
+                             int x,
+                             int dx) {
+  if (dst_width <= 0) {
+    return;
+  }
+  int64_t x_last = (int64_t)x + (int64_t)(dst_width - 1) * (int64_t)dx;
+  if (x < 0 || x_last < 0 || x_last > 0x7fff0000LL) {
+    ScaleFilterCols_16_C(dst_ptr, src_ptr, dst_width, x, dx);
+    return;
+  }
+  ptrdiff_t np = dst_width & ~7;
+  int rem = dst_width & 7;
+  ptrdiff_t i0, i1, i2, i3;
+  uint32_t p0, p1;
+  int c_ffff = 0xffff;
+  int c_8000 = 0x8000;
+  asm volatile(
+      "srai.w           %[w], %[w], 3                  \n"
+      "blez             %[w], 2f                       \n"
+      "xvld             $xr0, %[ramp], 0               \n"
+      "xvreplgr2vr.w    $xr1, %[dx]                    \n"
+      "xvreplgr2vr.w    $xr2, %[x]                     \n"
+      "xvmul.w          $xr0, $xr1, $xr0               \n"
+      "xvslli.w         $xr1, $xr1, 3                  \n"
+      "xvadd.w          $xr2, $xr2, $xr0               \n"
+      "xvreplgr2vr.w    $xr3, %[c_ffff]                \n"
+      "xvreplgr2vr.w    $xr4, %[c_8000]                \n"
+
+      "1:                                              \n"
+      "xvsrli.w         $xr5, $xr2, 16                 \n"
+      "xvslli.w         $xr5, $xr5, 1                  \n"
+      "xvand.v          $xr6, $xr2, $xr3               \n"
+      "xvadd.w          $xr2, $xr2, $xr1               \n"
+      "xvpickve2gr.w    %[i0], $xr5, 0                 \n"
+      "xvpickve2gr.w    %[i1], $xr5, 1                 \n"
+      "xvpickve2gr.w    %[i2], $xr5, 2                 \n"
+      "xvpickve2gr.w    %[i3], $xr5, 3                 \n"
+      "ldx.w            %[p0], %[src], %[i0]           \n"
+      "ldx.w            %[p1], %[src], %[i1]           \n"
+      "xvinsgr2vr.w     $xr0, %[p0], 0                 \n"
+      "xvinsgr2vr.w     $xr0, %[p1], 1                 \n"
+      "ldx.w            %[p0], %[src], %[i2]           \n"
+      "ldx.w            %[p1], %[src], %[i3]           \n"
+      "xvinsgr2vr.w     $xr0, %[p0], 2                 \n"
+      "xvinsgr2vr.w     $xr0, %[p1], 3                 \n"
+      "xvpickve2gr.w    %[i0], $xr5, 4                 \n"
+      "xvpickve2gr.w    %[i1], $xr5, 5                 \n"
+      "xvpickve2gr.w    %[i2], $xr5, 6                 \n"
+      "xvpickve2gr.w    %[i3], $xr5, 7                 \n"
+      "ldx.w            %[p0], %[src], %[i0]           \n"
+      "ldx.w            %[p1], %[src], %[i1]           \n"
+      "xvinsgr2vr.w     $xr0, %[p0], 4                 \n"
+      "xvinsgr2vr.w     $xr0, %[p1], 5                 \n"
+      "ldx.w            %[p0], %[src], %[i2]           \n"
+      "ldx.w            %[p1], %[src], %[i3]           \n"
+      "xvinsgr2vr.w     $xr0, %[p0], 6                 \n"
+      "xvinsgr2vr.w     $xr0, %[p1], 7                 \n"
+      "xvand.v          $xr5, $xr0, $xr3               \n"  // a
+      "xvsrli.w         $xr0, $xr0, 16                 \n"  // b
+      "xvsub.w          $xr0, $xr0, $xr5               \n"  // b - a
+      "xvslli.w         $xr5, $xr5, 16                 \n"  // a << 16
+      "xvadd.w          $xr5, $xr5, $xr4               \n"  // + 0x8000
+      "xvmadd.w         $xr5, $xr0, $xr6               \n"  // + (b - a) * f
+      "xvpickod.h       $xr5, $xr5, $xr5               \n"  // >> 16 & pack
+      "xvstelm.d        $xr5, %[dst], 0, 0             \n"
+      "xvstelm.d        $xr5, %[dst], 8, 2             \n"
+      "addi.d           %[dst], %[dst], 16             \n"
+      "addi.w           %[w], %[w], -1                 \n"
+      "bnez             %[w], 1b                       \n"
+
+      "2:                                              \n"
+      : [dst] "+r"(dst_ptr), [w] "+r"(dst_width), [i0] "=&r"(i0),
+        [i1] "=&r"(i1), [i2] "=&r"(i2), [i3] "=&r"(i3), [p0] "=&r"(p0),
+        [p1] "=&r"(p1)
+      : [src] "r"(src_ptr), [x] "r"(x), [dx] "r"(dx), [c_ffff] "r"(c_ffff),
+        [c_8000] "r"(c_8000), [ramp] "r"(kRamp01234567)
+      : "memory", "$xr0", "$xr1", "$xr2", "$xr3", "$xr4", "$xr5", "$xr6");
+  if (rem) {
+    ScaleFilterCols_16_C(dst_ptr, src_ptr, rem,
+                         (int)((uint32_t)x + (uint32_t)np * (uint32_t)dx), dx);
+  }
+}
+#endif  // HAS_SCALEFILTERCOLS_16_LASX
 
 #ifdef HAS_SCALEARGBCOLS_LASX
 void ScaleARGBCols_LASX(uint8_t* dst_argb,

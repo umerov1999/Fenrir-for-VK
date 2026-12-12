@@ -27,53 +27,49 @@ extern "C" {
 // This module is for GCC Neon armv8 64 bit.
 #if !defined(LIBYUV_DISABLE_NEON) && defined(__aarch64__)
 
-// Read 32x1 throw away even pixels, and write 16x1.
+// Read 128x1 throw away even pixels, and write 64x1 (with 16x1 tail).
 void ScaleRowDown2_NEON(const uint8_t* src_ptr,
                         ptrdiff_t src_stride,
                         uint8_t* dst,
                         int dst_width) {
   (void)src_stride;
   asm volatile(
-      "1:          \n"
-      "ldp         q0, q1, [%0], #32             \n"
-      "subs        %w2, %w2, #16                 \n"  // 16 processed per loop
-      "uzp2        v1.16b, v0.16b, v1.16b        \n"
-      "prfm        pldl1keep, [%0, 448]          \n"  // prefetch 7 lines ahead
-      "str         q1, [%1], #16                 \n"  // store odd pixels
-      "b.gt        1b                            \n"
-      : "+r"(src_ptr),   // %0
-        "+r"(dst),       // %1
-        "+r"(dst_width)  // %2
-      :
-      : "memory", "cc", "v0", "v1"  // Clobber List
-  );
-}
+      "subs        %w[dst_width], %w[dst_width], #64 \n"
+      "b.lt        2f                                \n"
 
-// Read 64x1 average down and write 32x1.
-void ScaleRowDown2Linear_NEON(const uint8_t* src_ptr,
-                              ptrdiff_t src_stride,
-                              uint8_t* dst,
-                              int dst_width) {
-  (void)src_stride;
-  asm volatile(
-      "1:          \n"
-      "ldp         q0, q1, [%0], #32             \n"
-      "ldp         q2, q3, [%0], #32             \n"
-      "subs        %w2, %w2, #32                 \n"  // 32 processed per loop
-      "uzp1        v4.16b, v0.16b, v1.16b        \n"
-      "uzp2        v1.16b, v0.16b, v1.16b        \n"
-      "uzp1        v5.16b, v2.16b, v3.16b        \n"
-      "uzp2        v3.16b, v2.16b, v3.16b        \n"
-      "urhadd      v0.16b, v4.16b, v1.16b        \n"  // rounding half add
-      "urhadd      v1.16b, v5.16b, v3.16b        \n"
-      "stp         q0, q1, [%1], #32             \n"
-      "b.gt        1b                            \n"
-      : "+r"(src_ptr),   // %0
-        "+r"(dst),       // %1
-        "+r"(dst_width)  // %2
+      "1:                                            \n"
+      "ldp         q0, q1, [%[src_ptr]]              \n"
+      "ldp         q2, q3, [%[src_ptr], #32]         \n"
+      "ldp         q4, q5, [%[src_ptr], #64]         \n"
+      "ldp         q6, q7, [%[src_ptr], #96]         \n"
+      "add         %[src_ptr], %[src_ptr], #128      \n"
+      "uzp2        v0.16b, v0.16b, v1.16b            \n"
+      "uzp2        v1.16b, v2.16b, v3.16b            \n"
+      "uzp2        v2.16b, v4.16b, v5.16b            \n"
+      "uzp2        v3.16b, v6.16b, v7.16b            \n"
+      "subs        %w[dst_width], %w[dst_width], #64 \n"
+      "stp         q0, q1, [%[dst_ptr]]              \n"
+      "stp         q2, q3, [%[dst_ptr], #32]         \n"
+      "add         %[dst_ptr], %[dst_ptr], #64       \n"
+      "b.ge        1b                                \n"
+
+      "2:                                            \n"
+      "adds        %w[dst_width], %w[dst_width], #64 \n"
+      "b.le        99f                               \n"
+
+      "3:                                            \n"
+      "ldp         q0, q1, [%[src_ptr]], #32         \n"
+      "subs        %w[dst_width], %w[dst_width], #16 \n"
+      "uzp2        v0.16b, v0.16b, v1.16b            \n"
+      "str         q0, [%[dst_ptr]], #16             \n"
+      "b.gt        3b                                \n"
+
+      "99:                                           \n"
+      : [src_ptr] "+r"(src_ptr),     // %[src_ptr]
+        [dst_ptr] "+r"(dst),         // %[dst_ptr]
+        [dst_width] "+r"(dst_width)  // %[dst_width]
       :
-      : "memory", "cc", "v0", "v1", "v2", "v3", "v4", "v5"  // Clobber List
-  );
+      : "memory", "cc", "v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7");
 }
 
 // Read 32x2 average down and write 16x1.
@@ -1093,6 +1089,47 @@ void ScaleAddRow_NEON(const uint8_t* src_ptr,
   );
 }
 
+// Add a row of uint16_t to a row of uint32_t.  Used for 16-bit box filter.
+// Processes 16 pixels per iteration (32B src -> 64B dst) with an 8-pixel tail.
+void ScaleAddRow_16_NEON(const uint16_t* src_ptr,
+                         uint32_t* dst_ptr,
+                         int src_width) {
+  asm volatile(
+      "subs        %w2, %w2, #16                 \n"
+      "b.lt        2f                            \n"
+
+      // 16 pixel loop (single post-index per pointer to avoid AGU stalls).
+      "1:          \n"
+      "ldp         q0, q1, [%0], #32             \n"  // load 16 shorts
+      "ldp         q4, q5, [%1, #32]             \n"  // load acc[8..15]
+      "ldp         q2, q3, [%1]                  \n"  // load acc[0..7]
+      "uaddw2      v5.4s, v5.4s, v1.8h           \n"
+      "uaddw       v4.4s, v4.4s, v1.4h           \n"
+      "uaddw2      v3.4s, v3.4s, v0.8h           \n"
+      "uaddw       v2.4s, v2.4s, v0.4h           \n"
+      "stp         q4, q5, [%1, #32]             \n"
+      "stp         q2, q3, [%1], #64             \n"
+      "subs        %w2, %w2, #16                 \n"
+      "b.ge        1b                            \n"
+
+      "2:          \n"
+      "adds        %w2, %w2, #16                 \n"
+      "b.eq        3f                            \n"
+      "ldr         q0, [%0], #16                 \n"  // load 8 shorts
+      "ldp         q2, q3, [%1]                  \n"  // load acc[0..7]
+      "uaddw       v2.4s, v2.4s, v0.4h           \n"
+      "uaddw2      v3.4s, v3.4s, v0.8h           \n"
+      "stp         q2, q3, [%1], #32             \n"
+
+      "3:          \n"
+      : "+r"(src_ptr),   // %0
+        "+r"(dst_ptr),   // %1
+        "+r"(src_width)  // %2
+      :
+      : "memory", "cc", "v0", "v1", "v2", "v3", "v4", "v5"  // Clobber List
+  );
+}
+
 #define SCALE_FILTER_COLS_STEP_ADDR                         \
   "sbfx       %[tmp_offset], %x[x], #16, #16            \n" \
   "add        %[tmp_ptr], %[src_ptr], %[tmp_offset]     \n" \
@@ -1252,6 +1289,141 @@ void ScaleFilterCols_NEON(uint8_t* dst_ptr,
 
 #undef SCALE_FILTER_COLS_STEP_ADDR
 
+#define SCALE_FILTER_COLS_16_STEP_ADDR                          \
+  "sbfx       %[tmp_offset], %x[x], #16, #16                \n" \
+  "add        %[tmp_ptr], %[src_ptr], %[tmp_offset], lsl #1 \n" \
+  "add        %w[x], %w[x], %w[dx]                          \n"
+
+void ScaleFilterCols_16_NEON(uint16_t* dst_ptr,
+                             const uint16_t* src_ptr,
+                             int dst_width,
+                             int x,
+                             int dx) {
+  if (dst_width <= 0) {
+    return;
+  }
+  int64_t x_last = (int64_t)x + (int64_t)(dst_width - 1) * (int64_t)dx;
+  if (x < 0 || x_last < 0 || x_last > 0x7fff0000LL) {
+    ScaleFilterCols_16_C(dst_ptr, src_ptr, dst_width, x, dx);
+    return;
+  }
+  if (dst_width >= 8 && dx > 0 && dx <= 0x20000) {
+    int max_valid_end = (int)(x_last >> 16) + 2;
+    int64_t limit = ((int64_t)(max_valid_end - 15) << 16) - 1;
+    if ((int64_t)x <= limit) {
+      int64_t max_iters = (limit - (int64_t)x) / (8LL * dx) + 1;
+      int fast_iters = dst_width >> 3;
+      if (max_iters < fast_iters) {
+        fast_iters = (int)max_iters;
+      }
+      if (fast_iters > 0) {
+        static const int32_t kStep0_3[4] = {0, 1, 2, 3};
+        static const uint8_t kIdxAB[32] = {0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0,
+                                           1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3,
+                                           2, 3, 2, 3, 2, 3, 2, 3, 2, 3};
+        int iters = fast_iters;
+        int dx8 = dx << 3;
+        int64_t tmp_offset;
+        const uint16_t* tmp_ptr;
+        asm volatile(
+            "dup         v24.4s, %w[x]                 \n"
+            "dup         v28.4s, %w[dx]                \n"
+            "ld1         {v0.4s}, [%[kStep]]           \n"
+            "shl         v1.4s, v28.4s, #2             \n"  // 4 * dx
+            "mul         v0.4s, v0.4s, v28.4s          \n"
+            "add         v24.4s, v24.4s, v0.4s         \n"  // x + [0..3]*dx
+            "add         v25.4s, v24.4s, v1.4s         \n"  // x + [4..7]*dx
+            "shl         v28.4s, v28.4s, #3            \n"  // 8 * dx
+            "uzp1        v6.8h, v24.8h, v25.8h         \n"  // xf[0..7]
+            "dup         v27.8h, v28.h[0]              \n"  // 8 * dx (low 16)
+            "ldp         q29, q30, [%[kIdxAB]]         \n"
+
+            "1:                                        \n"
+            "asr         %w[tmp_offset], %w[x], #16    \n"
+            "add         %[tmp_ptr], %[src_ptr], %w[tmp_offset], sxtw #1 \n"
+            "add         %w[x], %w[x], %w[dx8]         \n"
+            "ldp         q0, q1, [%[tmp_ptr]]          \n"
+            "uzp2        v2.8h, v24.8h, v25.8h         \n"  // xi[0..7]
+            "dup         v4.8h, v24.h[1]               \n"  // base = xi[0]
+            "add         v24.4s, v24.4s, v28.4s        \n"
+            "add         v25.4s, v25.4s, v28.4s        \n"
+            "sub         v2.8h, v2.8h, v4.8h           \n"     // rel[0..7]
+            "shl         v2.8h, v2.8h, #1              \n"     // 2 * rel
+            "trn1        v3.16b, v2.16b, v2.16b        \n"     // dup even bytes
+            "add         v4.16b, v3.16b, v29.16b       \n"     // idx_a
+            "add         v5.16b, v3.16b, v30.16b       \n"     // idx_b
+            "tbl         v2.16b, {v0.16b, v1.16b}, v4.16b \n"  // a[0..7]
+            "tbl         v3.16b, {v0.16b, v1.16b}, v5.16b \n"  // b[0..7]
+            "shll        v18.4s, v2.4h, #16            \n"     // a << 16 (lo)
+            "shll2       v19.4s, v2.8h, #16            \n"     // a << 16 (hi)
+            "umlsl       v18.4s, v2.4h, v6.4h          \n"     // - a * f (lo)
+            "umlsl2      v19.4s, v2.8h, v6.8h          \n"     // - a * f (hi)
+            "umlal       v18.4s, v3.4h, v6.4h          \n"     // + b * f (lo)
+            "umlal2      v19.4s, v3.8h, v6.8h          \n"     // + b * f (hi)
+            "add         v6.8h, v6.8h, v27.8h          \n"     // xf += 8 * dx
+            "rshrn       v0.4h, v18.4s, #16            \n"  // (+ 0x8000) >> 16
+            "rshrn2      v0.8h, v19.4s, #16            \n"
+            "str         q0, [%[dst_ptr]], #16         \n"
+            "subs        %w[iters], %w[iters], #1      \n"
+            "b.gt        1b                            \n"
+            : [dst_ptr] "+r"(dst_ptr), [iters] "+r"(iters), [x] "+r"(x),
+              [tmp_offset] "=&r"(tmp_offset), [tmp_ptr] "=&r"(tmp_ptr)
+            : [src_ptr] "r"(src_ptr), [dx] "r"(dx), [dx8] "r"(dx8),
+              [kStep] "r"(kStep0_3), [kIdxAB] "r"(kIdxAB)
+            : "memory", "cc", "v0", "v1", "v2", "v3", "v4", "v5", "v6", "v18",
+              "v19", "v24", "v25", "v27", "v28", "v29", "v30");
+        dst_width -= fast_iters * 8;
+      }
+    }
+  }
+  if (dst_width >= 4) {
+    static const int32_t kStep0_3[4] = {0, 1, 2, 3};
+    int64_t tmp_offset;
+    const uint16_t* tmp_ptr;
+    asm volatile(
+        "dup         v0.4s, %w[x]                  \n"
+        "dup         v1.4s, %w[dx]                 \n"
+        "ld1         {v2.4s}, [%[kStep]]           \n"
+        "shl         v22.4s, v1.4s, #2             \n"  // 4 * dx
+        "mul         v1.4s, v1.4s, v2.4s           \n"
+        "add         v1.4s, v1.4s, v0.4s           \n"  // x + [0..3]*dx
+        "uzp1        v20.8h, v1.8h, v1.8h          \n"  // xf[0..3]
+        "dup         v22.4h, v22.h[0]              \n"  // 4 * dx (low 16)
+        "subs        %w[width], %w[width], #4      \n"
+
+        "1:                                        "
+        "\n" SCALE_FILTER_COLS_16_STEP_ADDR
+        "ldr         s6, [%[tmp_ptr]]              "
+        "\n" SCALE_FILTER_COLS_16_STEP_ADDR
+        "ld1         {v6.s}[1], [%[tmp_ptr]]       "
+        "\n" SCALE_FILTER_COLS_16_STEP_ADDR
+        "ldr         s7, [%[tmp_ptr]]              "
+        "\n" SCALE_FILTER_COLS_16_STEP_ADDR
+        "ld1         {v7.s}[1], [%[tmp_ptr]]       \n"
+        "uzp1        v3.4h, v6.4h, v7.4h           \n"  // a[0..3]
+        "uzp2        v4.4h, v6.4h, v7.4h           \n"  // b[0..3]
+        "shll        v5.4s, v3.4h, #16             \n"  // a << 16
+        "umlsl       v5.4s, v3.4h, v20.4h          \n"  // - a * f
+        "umlal       v5.4s, v4.4h, v20.4h          \n"  // + b * f
+        "rshrn       v5.4h, v5.4s, #16             \n"  // (+ 0x8000) >> 16
+        "add         v20.4h, v20.4h, v22.4h        \n"
+        "str         d5, [%[dst_ptr]], #8          \n"
+        "subs        %w[width], %w[width], #4      \n"
+        "b.ge        1b                            \n"
+        "adds        %w[width], %w[width], #4      \n"
+        : [dst_ptr] "+r"(dst_ptr), [width] "+r"(dst_width), [x] "+r"(x),
+          [tmp_offset] "=&r"(tmp_offset), [tmp_ptr] "=&r"(tmp_ptr)
+        : [src_ptr] "r"(src_ptr), [dx] "r"(dx), [kStep] "r"(kStep0_3)
+        : "memory", "cc", "v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7", "v20",
+          "v22");
+  }
+  if (dst_width > 0) {
+    ScaleFilterCols_16_C(dst_ptr, src_ptr, dst_width, x, dx);
+  }
+}
+
+#undef SCALE_FILTER_COLS_16_STEP_ADDR
+
 #define SCALE_UV_FILTER_COLS_STEP_ADDR                         \
   "sbfx       %[tmp_offset], %x[x], #16, #16               \n" \
   "add        %[tmp_ptr], %[src_uv], %[tmp_offset], lsl #1 \n" \
@@ -1343,33 +1515,6 @@ void ScaleARGBRowDown2_NEON(const uint8_t* src_ptr,
         [width] "+r"(dst_width)  // %[width]
       :
       : "memory", "cc", "v0", "v1", "v2", "v3");
-}
-
-void ScaleARGBRowDown2Linear_NEON(const uint8_t* src_argb,
-                                  ptrdiff_t src_stride,
-                                  uint8_t* dst_argb,
-                                  int dst_width) {
-  (void)src_stride;
-  asm volatile(
-      "1:          \n"
-      "ldp         q0, q1, [%[src]]              \n"
-      "ldp         q2, q3, [%[src], #32]         \n"
-      "add         %[src], %[src], #64           \n"
-      "subs        %w[width], %w[width], #8      \n"
-      "prfm        pldl1keep, [%[src], 448]      \n"
-      "uzp1        v4.4s, v0.4s, v1.4s           \n"
-      "uzp2        v0.4s, v0.4s, v1.4s           \n"
-      "uzp1        v5.4s, v2.4s, v3.4s           \n"
-      "uzp2        v1.4s, v2.4s, v3.4s           \n"
-      "urhadd      v0.16b, v4.16b, v0.16b        \n"
-      "urhadd      v1.16b, v5.16b, v1.16b        \n"
-      "stp         q0, q1, [%[dst]], #32         \n"
-      "b.gt        1b                            \n"
-      : [src] "+r"(src_argb),    // %[src]
-        [dst] "+r"(dst_argb),    // %[dst]
-        [width] "+r"(dst_width)  // %[width]
-      :
-      : "memory", "cc", "v0", "v1", "v2", "v3", "v4", "v5");
 }
 
 void ScaleARGBRowDown2Box_NEON(const uint8_t* src_ptr,
@@ -1479,7 +1624,7 @@ void ScaleARGBRowDownEvenBox_NEON(const uint8_t* src_argb,
 // TODO(Yang Zhang): Investigate less load instructions for
 // the x/dx stepping
 #define LOAD1_DATA32_LANE(vn, n)                 \
-  "lsr        %5, %3, #16                    \n" \
+  "asr        %5, %3, #16                    \n" \
   "add        %6, %1, %5, lsl #2             \n" \
   "add        %3, %3, %4                     \n" \
   "ld1        {" #vn ".s}[" #n "], [%6]      \n"
@@ -1655,33 +1800,6 @@ void ScaleRowDown2_16_NEON(const uint16_t* src_ptr,
       : "memory", "cc", "v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7");
 }
 
-void ScaleRowDown2Linear_16_NEON(const uint16_t* src_ptr,
-                                 ptrdiff_t src_stride,
-                                 uint16_t* dst,
-                                 int dst_width) {
-  (void)src_stride;
-  asm volatile(
-      "1:          \n"
-      "ldp         q0, q1, [%[src_ptr]]          \n"
-      "ldp         q2, q3, [%[src_ptr], #32]     \n"
-      "add         %[src_ptr], %[src_ptr], #64   \n"
-      "subs        %w[dst_width], %w[dst_width], #16 \n"
-      "uzp1        v4.8h, v0.8h, v1.8h           \n"
-      "uzp2        v0.8h, v0.8h, v1.8h           \n"
-      "uzp1        v5.8h, v2.8h, v3.8h           \n"
-      "uzp2        v1.8h, v2.8h, v3.8h           \n"
-      "urhadd      v0.8h, v4.8h, v0.8h           \n"
-      "urhadd      v1.8h, v5.8h, v1.8h           \n"
-      "prfm        pldl1keep, [%[src_ptr], 448]  \n"
-      "stp         q0, q1, [%[dst_ptr]], #32     \n"
-      "b.gt        1b                            \n"
-      : [src_ptr] "+r"(src_ptr),     // %[src_ptr]
-        [dst_ptr] "+r"(dst),         // %[dst_ptr]
-        [dst_width] "+r"(dst_width)  // %[dst_width]
-      :
-      : "memory", "cc", "v0", "v1", "v2", "v3", "v4", "v5");
-}
-
 // Read 16x2 average down and write 8x1.
 void ScaleRowDown2Box_16_NEON(const uint16_t* src_ptr,
                               ptrdiff_t src_stride,
@@ -1711,48 +1829,6 @@ void ScaleRowDown2Box_16_NEON(const uint16_t* src_ptr,
       :
       : "memory", "cc", "v0", "v1", "v2", "v3"  // Clobber List
   );
-}
-
-void ScaleUVRowDown2_NEON(const uint8_t* src_ptr,
-                          ptrdiff_t src_stride,
-                          uint8_t* dst,
-                          int dst_width) {
-  (void)src_stride;
-  asm volatile(
-      "1:          \n"
-      "ldp         q0, q1, [%0], #32             \n"  // load 16 UV
-      "subs        %w2, %w2, #8                  \n"  // 8 processed per loop.
-      "uzp2        v1.8h, v0.8h, v1.8h           \n"
-      "prfm        pldl1keep, [%0, 448]          \n"  // prefetch 7 lines ahead
-      "str         q1, [%1], #16                 \n"  // store 8 UV
-      "b.gt        1b                            \n"
-      : "+r"(src_ptr),   // %0
-        "+r"(dst),       // %1
-        "+r"(dst_width)  // %2
-      :
-      : "memory", "cc", "v0", "v1");
-}
-
-void ScaleUVRowDown2Linear_NEON(const uint8_t* src_ptr,
-                                ptrdiff_t src_stride,
-                                uint8_t* dst,
-                                int dst_width) {
-  (void)src_stride;
-  asm volatile(
-      "1:          \n"
-      "ldp         q0, q1, [%0], #32             \n"  // load 16 UV
-      "subs        %w2, %w2, #8                  \n"  // 8 processed per loop.
-      "uzp1        v2.8h, v0.8h, v1.8h           \n"
-      "uzp2        v1.8h, v0.8h, v1.8h           \n"
-      "urhadd      v0.16b, v2.16b, v1.16b        \n"  // rounding half add
-      "prfm        pldl1keep, [%0, 448]          \n"  // prefetch 7 lines ahead
-      "str         q0, [%1], #16                 \n"  // store 8 UV
-      "b.gt        1b                            \n"
-      : "+r"(src_ptr),   // %0
-        "+r"(dst),       // %1
-        "+r"(dst_width)  // %2
-      :
-      : "memory", "cc", "v0", "v1", "v2");
 }
 
 void ScaleUVRowDown2Box_NEON(const uint8_t* src_ptr,

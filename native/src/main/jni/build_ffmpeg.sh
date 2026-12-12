@@ -33,6 +33,7 @@ COMMON_OPTIONS="
     --enable-demuxer=ogg
     --enable-demuxer=hls
     --enable-muxer=ipod
+    --enable-muxer=flac
     --enable-swresample
     --enable-protocol=file
     --enable-nonfree

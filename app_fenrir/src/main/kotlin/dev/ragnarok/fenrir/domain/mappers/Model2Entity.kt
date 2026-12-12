@@ -767,6 +767,7 @@ object Model2Entity {
             .setTitle(audio.title)
             .setDuration(audio.duration)
             .setUrl(audio.url)
+            .setStreamType(audio.streamType)
             .setAlbumId(audio.albumId)
             .setAlbum_owner_id(audio.album_owner_id)
             .setAlbum_access_key(audio.album_access_key)

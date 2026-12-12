@@ -403,7 +403,6 @@ class MainActivity : AppCompatActivity(), OnSectionResumeCallback, PlaceProvider
                 requestReadWritePermission.launch()
                 return
             }
-            AppPerms.ignoreBattery(this)
             if (Intent.ACTION_GET_CONTENT.contentEquals(action, true)) {
                 isSelected = true
                 openNavigationPage(

@@ -306,6 +306,15 @@ class AudioPlaylistsFragment : BaseMvpFragment<AudioPlaylistsPresenter, IAudioPl
 
     companion object {
         const val ACTION_SELECT = "AudioPlaylistsFragment.ACTION_SELECT"
+
+        fun buildArgs(accountId: Long, ownerId: Long): Bundle {
+            val args = Bundle()
+            args.putLong(Extra.ACCOUNT_ID, accountId)
+            args.putLong(Extra.OWNER_ID, ownerId)
+            args.putBoolean(Extra.IN_TABS_CONTAINER, false)
+            return args
+        }
+
         fun newInstance(accountId: Long, ownerId: Long): AudioPlaylistsFragment {
             val args = Bundle()
             args.putLong(Extra.ACCOUNT_ID, accountId)
@@ -320,6 +329,12 @@ class AudioPlaylistsFragment : BaseMvpFragment<AudioPlaylistsPresenter, IAudioPl
             args.putLong(Extra.ACCOUNT_ID, accountId)
             args.putLong(Extra.OWNER_ID, accountId)
             args.putBoolean(ACTION_SELECT, true)
+            val fragment = AudioPlaylistsFragment()
+            fragment.arguments = args
+            return fragment
+        }
+
+        fun newInstance(args: Bundle): AudioPlaylistsFragment {
             val fragment = AudioPlaylistsFragment()
             fragment.arguments = args
             return fragment

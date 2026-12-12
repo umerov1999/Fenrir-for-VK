@@ -28,6 +28,7 @@ class SettingsBackup {
         var theme_overlay: String? = null
         var single_line_videos: Boolean? = null
         var single_line_photos: Boolean? = null
+        var support_flac: Boolean? = null
         var audio_round_icon: Boolean? = null
         var use_long_click_download: Boolean? = null
         var revert_play_audio: Boolean? = null

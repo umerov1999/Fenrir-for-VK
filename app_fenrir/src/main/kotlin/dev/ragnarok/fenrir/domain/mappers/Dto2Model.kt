@@ -948,6 +948,7 @@ object Dto2Model {
             .setTitle(dto.title)
             .setDuration(dto.duration)
             .setUrl(dto.url)
+            .setStreamType(dto.streamType)
             .setDate(dto.date)
             .setAlbumId(dto.album_id)
             .setAlbum_owner_id(dto.album_owner_id)

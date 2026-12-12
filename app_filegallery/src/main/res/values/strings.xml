@@ -404,4 +404,5 @@
     <string name="repeat_mode">Repeat</string>
     <string name="select_storage">Select storage</string>
     <string name="retry">Retry</string>
+    <string name="disable_battery_optimization">Disable battery optimization</string>
 </resources>

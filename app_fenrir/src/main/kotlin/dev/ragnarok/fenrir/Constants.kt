@@ -5,7 +5,7 @@ object Constants {
     const val AUTH_API_VERSION = API_VERSION
 
     const val DATABASE_FENRIR_VERSION = 52
-    const val DATABASE_TEMPORARY_VERSION = 16
+    const val DATABASE_TEMPORARY_VERSION = 17
     const val EXPORT_SETTINGS_FORMAT = 1
     const val forceDeveloperMode: Boolean = BuildConfig.FORCE_DEVELOPER_MODE
 
@@ -13,15 +13,17 @@ object Constants {
     val DEFAULT_ACCOUNT_TYPE: Int = AccountType.toAccountType(BuildConfig.DEFAULT_ACCOUNT_TYPE)
 
     const val FILE_PROVIDER_AUTHORITY: String = "${BuildConfig.APPLICATION_ID}.file_provider"
-    const val VK_ANDROID_APP_VERSION_NAME = "8.15"
-    const val VK_ANDROID_APP_VERSION_CODE = 15271
-    const val AUTH_VK_ANDROID_APP_VERSION_NAME = "8.199"
-    const val AUTH_VK_ANDROID_APP_VERSION_CODE = 59196
-    const val VK_ANDROID_APP_SAK_VERSION = "20.0.0"
+    const val VK_ANDROID_APP_VERSION_NAME = "10.0"
+    const val VK_ANDROID_APP_VERSION_CODE = 62457
+    const val AUTH_VK_ANDROID_APP_VERSION_NAME = "10.0"
+    const val AUTH_VK_ANDROID_APP_VERSION_CODE = 62457
+    const val VK_ANDROID_APP_SAK_VERSION = "24.0.6"
     const val KATE_APP_VERSION_NAME = "129 lite"
     const val KATE_APP_VERSION_CODE = 604
-
     const val IOS_APP_VERSION_CODE = 3893
+
+    const val WEB_ORIGIN = "https://static.vk.ru"
+    const val WEB_REFERER = "https://static.vk.ru/"
 
     const val API_ID: Int = BuildConfig.VK_API_APP_ID
     const val API_GROUP_ADMIN_ID: Int = BuildConfig.VK_API_GROUP_ADMIN_APP_ID
@@ -49,5 +51,7 @@ object Constants {
     const val MAX_AUTOPLAY_VIDEO_IN_POST = 1
     const val MAX_TEXT_LENGTH_FOR_STICKER_HELP = 20
 
-    val CATALOG_V2_IGNORE_SECTIONS = arrayOf("podcasts", "radiostations")
+    val CATALOG_V2_IGNORE_SECTIONS = arrayOf("podcasts", "radiostations", "audio_kids")
+    const val CATALOG_V2_APPLIED_TOGGLES =
+        "[{\"enabled\":1,\"name\":\"ctlg_audio_header_redesign\",\"value\":\"\"},{\"enabled\":1,\"name\":\"ctlg_android_auto_shows_tab\",\"value\":\"\"},{\"enabled\":1,\"name\":\"ctlg_friends_and_followers\",\"value\":\"\"},{\"enabled\":1,\"name\":\"ctlg_audio_object_history\",\"value\":\"\"},{\"enabled\":1,\"name\":\"ctlg_audio_mm_search_entry\",\"value\":\"\"},{\"enabled\":1,\"name\":\"ctlg_audio_search_blended\",\"value\":\"\"},{\"enabled\":1,\"name\":\"ctlg_audio_search_blended_glob\",\"value\":\"\"},{\"enabled\":1,\"name\":\"ctlg_audio_mm_tracks_filters\",\"value\":\"\"},{\"enabled\":1,\"name\":\"ctlg_com_subscriptions\",\"value\":\"\"},{\"enabled\":1,\"name\":\"ctlg_audio_mm_redesign\",\"value\":\"\"},{\"enabled\":1,\"name\":\"ctlg_audio_main_mix_expansion\",\"value\":\"\"}]"
 }

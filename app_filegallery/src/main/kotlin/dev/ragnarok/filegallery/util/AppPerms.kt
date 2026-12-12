@@ -22,9 +22,6 @@ import dev.ragnarok.filegallery.util.toast.CustomToast
 object AppPerms {
     @SuppressLint("BatteryLife")
     fun ignoreBattery(context: Context) {
-        if (!HelperSimple.needHelp(HelperSimple.BATTERY_OPTIMIZATION, 1)) {
-            return
-        }
         try {
             val packageName = context.packageName
             val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager?
@@ -66,7 +63,7 @@ object AppPerms {
     fun hasCameraPermission(context: Context): Boolean {
         val hasCameraPermission =
             PermissionChecker.checkSelfPermission(context, Manifest.permission.CAMERA)
-        return hasReadWriteStoragePermission(context) && hasCameraPermission == PackageManager.PERMISSION_GRANTED
+        return hasCameraPermission == PackageManager.PERMISSION_GRANTED
     }
 
     fun hasNotificationPermissionSimple(context: Context): Boolean {

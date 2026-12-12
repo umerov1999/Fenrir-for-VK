@@ -28,7 +28,6 @@ POSSIBILITY OF SUCH DAMAGE.
 # include "config.h"
 #endif
 
-#include "main_FIX.h"
 #include "NSQ.h"
 #include "SigProc_FIX.h"
 
@@ -36,6 +35,8 @@ POSSIBILITY OF SUCH DAMAGE.
 
 # if (defined(OPUS_ARM_MAY_HAVE_NEON_INTR) && \
  !defined(OPUS_ARM_PRESUME_NEON_INTR))
+
+#include "main_FIX.h"
 
 void (*const SILK_BIQUAD_ALT_STRIDE2_IMPL[OPUS_ARCHMASK + 1])(
         const opus_int16            *in,                /* I     input signal                                               */

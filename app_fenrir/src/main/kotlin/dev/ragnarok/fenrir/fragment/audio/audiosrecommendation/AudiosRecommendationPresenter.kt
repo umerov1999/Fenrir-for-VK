@@ -333,28 +333,6 @@ class AudiosRecommendationPresenter(
             })
     }
 
-    fun fireGetLyrics(audio: Audio) {
-        loadingNow = true
-        resolveRefreshingView()
-
-        appendJob(
-            audioInteractor.getLyrics(accountId, audio)
-                .fromIOToMain({
-                    loadingNow = false
-                    resolveRefreshingView()
-
-                    view?.onAudioLyricsReceived(
-                        it,
-                        audio
-                    )
-                }) {
-                    loadingNow = false
-                    resolveRefreshingView()
-
-                    view?.showThrowable(it)
-                })
-    }
-
     fun firePrepareDownload(position: Int, audio: Audio) {
         tmpDownloadPos = position
         tmpDownloadAudio = audio

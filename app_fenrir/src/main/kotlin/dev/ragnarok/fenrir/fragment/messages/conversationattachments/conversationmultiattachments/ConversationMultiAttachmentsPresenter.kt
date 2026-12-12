@@ -608,28 +608,6 @@ class ConversationMultiAttachmentsPresenter(
             })
     }
 
-    fun fireGetLyrics(audio: Audio) {
-        actualDataLoading = true
-        resolveRefreshingView()
-
-        appendJob(
-            audioInteractor.getLyrics(accountId, audio)
-                .fromIOToMain({
-                    actualDataLoading = false
-                    resolveRefreshingView()
-
-                    view?.onAudioLyricsReceived(
-                        it,
-                        audio
-                    )
-                }) {
-                    actualDataLoading = false
-                    resolveRefreshingView()
-
-                    view?.showThrowable(it)
-                })
-    }
-
     fun firePrepareDownload(position: Int, audio: Audio) {
         tmpDownloadPos = position
         tmpDownloadAudio = audio

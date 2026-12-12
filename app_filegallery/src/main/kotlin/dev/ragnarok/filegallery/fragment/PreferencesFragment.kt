@@ -89,6 +89,7 @@ import dev.ragnarok.filegallery.settings.CurrentTheme.getColorSecondary
 import dev.ragnarok.filegallery.settings.Settings
 import dev.ragnarok.filegallery.settings.backup.SettingsBackup
 import dev.ragnarok.filegallery.trimmedNonNullNoEmpty
+import dev.ragnarok.filegallery.util.AppPerms
 import dev.ragnarok.filegallery.util.CoverSafeResize
 import dev.ragnarok.filegallery.util.Utils
 import dev.ragnarok.filegallery.util.Utils.getAppVersionName
@@ -658,6 +659,14 @@ class PreferencesFragment : AbsPreferencesFragment(), PreferencesAdapter.OnScree
                 iconRes = R.drawable.developer_mode
             }
 
+            pref("disable_battery_optimization") {
+                titleRes = R.string.disable_battery_optimization
+                onClick {
+                    AppPerms.ignoreBattery(requireActivity())
+                    true
+                }
+            }
+
             switch("open_folder_new_window") {
                 defaultValue = false
                 titleRes = R.string.open_folder_new_window
@@ -678,7 +687,7 @@ class PreferencesFragment : AbsPreferencesFragment(), PreferencesAdapter.OnScree
                 titleRes = R.string.photo_ext
                 isSpace = true
                 dependency = "developer_mode"
-                defaultValue = setOf("jpg", "jpeg", "heic", "webp", "png", "tiff")
+                defaultValue = setOf("jpg", "jpeg", "heic", "webp", "png", "tiff", "gif")
                 onMultiLineTextChange {
                     requireActivity().recreate()
                 }

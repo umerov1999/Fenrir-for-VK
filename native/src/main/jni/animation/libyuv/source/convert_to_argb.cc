@@ -402,12 +402,12 @@ int ConvertToARGB(const uint8_t* sample,
   switch (format) {
     // Single plane formats
     case FOURCC_YUY2:
-      src = sample + ((ptrdiff_t)aligned_src_width * crop_y + crop_x) * 2;
+      src = sample + ((ptrdiff_t)aligned_src_width * crop_y + (crop_x & ~1)) * 2;
       r = YUY2ToARGB(src, aligned_src_width * 2, dst_argb, dst_stride_argb,
                      crop_width, inv_crop_height);
       break;
     case FOURCC_UYVY:
-      src = sample + ((ptrdiff_t)aligned_src_width * crop_y + crop_x) * 2;
+      src = sample + ((ptrdiff_t)aligned_src_width * crop_y + (crop_x & ~1)) * 2;
       r = UYVYToARGB(src, aligned_src_width * 2, dst_argb, dst_stride_argb,
                      crop_width, inv_crop_height);
       break;
@@ -422,7 +422,7 @@ int ConvertToARGB(const uint8_t* sample,
                     inv_crop_height);
       break;
     case FOURCC_ARGB:
-      if (!need_buf && !rotation) {
+      if (need_buf || !rotation) {
         src = sample + ((ptrdiff_t)src_width * crop_y + crop_x) * 4;
         r = ARGBToARGB(src, src_width * 4, dst_argb, dst_stride_argb,
                        crop_width, inv_crop_height);

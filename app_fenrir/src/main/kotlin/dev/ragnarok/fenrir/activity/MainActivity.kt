@@ -66,12 +66,14 @@ import dev.ragnarok.fenrir.fragment.attachments.postcreate.PostCreateFragment
 import dev.ragnarok.fenrir.fragment.attachments.postedit.PostEditFragment
 import dev.ragnarok.fenrir.fragment.attachments.repost.RepostFragment
 import dev.ragnarok.fenrir.fragment.audio.AudiosTabsFragment
+import dev.ragnarok.fenrir.fragment.audio.audioplaylists.AudioPlaylistsFragment
 import dev.ragnarok.fenrir.fragment.audio.audios.AudiosFragment
 import dev.ragnarok.fenrir.fragment.audio.audiosbyartist.AudiosByArtistFragment
 import dev.ragnarok.fenrir.fragment.audio.audiosrecommendation.AudiosRecommendationFragment
 import dev.ragnarok.fenrir.fragment.audio.catalog_v2.listedit.CatalogV2ListEditFragment
 import dev.ragnarok.fenrir.fragment.audio.catalog_v2.lists.CatalogV2ListFragment
 import dev.ragnarok.fenrir.fragment.audio.catalog_v2.sections.CatalogV2SectionFragment
+import dev.ragnarok.fenrir.fragment.audio.local.audioslocal.AudiosLocalFragment
 import dev.ragnarok.fenrir.fragment.audio.player.AudioPlayerFragment
 import dev.ragnarok.fenrir.fragment.comments.CommentsFragment
 import dev.ragnarok.fenrir.fragment.communities.CommunitiesFragment
@@ -1568,6 +1570,9 @@ open class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks, OnSect
                     args.getLong(Extra.OWNER_ID)
                 )
             )
+
+            Place.AUDIOS_LOCAL -> attachToFront(AudiosLocalFragment.newInstance(args))
+            Place.AUDIO_PLAYLISTS -> attachToFront(AudioPlaylistsFragment.newInstance(args))
 
             Place.MENTIONS -> attachToFront(
                 NewsfeedMentionsFragment.newInstance(

@@ -163,7 +163,7 @@ class CameraScanActivity : NoMainActivity(), ActivityFuturesListener {
             }
         }
 
-        if (AppPerms.hasCameraPermission(this)) {
+        if (AppPerms.hasCameraOnlyPermission(this)) {
             startCamera()
         } else {
             requestCameraPermission.launch()

@@ -6,6 +6,7 @@ import dev.ragnarok.fenrir.model.Photo
 import dev.ragnarok.fenrir.model.wrappers.SelectablePhotoWrapper
 import dev.ragnarok.fenrir.module.FileUtils
 import dev.ragnarok.fenrir.module.StringExist
+import dev.ragnarok.fenrir.nonNullNoEmpty
 import dev.ragnarok.fenrir.settings.Settings
 import dev.ragnarok.fenrir.util.AppPerms.hasReadStoragePermissionSimple
 import dev.ragnarok.fenrir.util.Utils
@@ -43,7 +44,10 @@ class FileExistNative : AbsFileExist {
         reader.consumeNextToken(LexerMode.LIST.begin)
         val locale = Utils.appLocale
         while (reader.canConsumeValue()) {
-            RemoteAudios.insert(reader.consumeStringLenient().lowercase(locale))
+            val value = reader.consumeStringLenient().lowercase(locale).substringBeforeLast(".")
+            if (value.nonNullNoEmpty()) {
+                RemoteAudios.insert(value)
+            }
             reader.tryConsumeComma()
         }
         reader.consumeNextToken(LexerMode.LIST.end)
@@ -84,6 +88,10 @@ class FileExistNative : AbsFileExist {
         CachedAudios.insert(file.lowercase(Utils.appLocale))
     }
 
+    override fun removeAudio(file: String) {
+        CachedAudios.delete(file.lowercase(Utils.appLocale))
+    }
+
     override fun addPhoto(file: String) {
         CachedPhotos.insert(file.lowercase(Utils.appLocale))
     }
@@ -104,7 +112,12 @@ class FileExistNative : AbsFileExist {
             CachedAudios.clear()
             val locale = Utils.appLocale
             for (u in file_list) {
-                if (u.isFile) CachedAudios.insert(u.name.lowercase(locale))
+                if (u.isFile) {
+                    val nameOnly = u.nameWithoutExtension.lowercase(locale)
+                    if (nameOnly.isNotEmpty()) {
+                        CachedAudios.insert(nameOnly)
+                    }
+                }
             }
             emit(true)
         }

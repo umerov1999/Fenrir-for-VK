@@ -1441,6 +1441,13 @@ class PreferencesFragment : AbsPreferencesFragment(), PreferencesAdapter.OnScree
                     }
                 }
             }
+            switch("support_flac") {
+                defaultValue = false
+                titleRes = R.string.support_flac
+                onCheckedChange {
+                    TempDataHelper.helper.clearAudios()
+                }
+            }
             switch("audio_round_icon") {
                 defaultValue = true
                 titleRes = R.string.audio_round_icon
@@ -1793,6 +1800,14 @@ class PreferencesFragment : AbsPreferencesFragment(), PreferencesAdapter.OnScree
                 }
             }
 
+            pref("disable_battery_optimization") {
+                titleRes = R.string.disable_battery_optimization
+                onClick {
+                    AppPerms.ignoreBattery(requireActivity())
+                    true
+                }
+            }
+
             collapse("domains") {
                 titleRes = R.string.settings_domain
                 iconRes = R.drawable.web_settings
@@ -1977,7 +1992,7 @@ class PreferencesFragment : AbsPreferencesFragment(), PreferencesAdapter.OnScree
             multiLineText("photo_ext", parentFragmentManager) {
                 titleRes = R.string.photo_ext
                 isSpace = true
-                defaultValue = setOf("jpg", "jpeg", "heic", "webp", "png", "tiff")
+                defaultValue = setOf("jpg", "jpeg", "heic", "webp", "png", "tiff", "gif")
                 onMultiLineTextChange {
                     requireActivity().recreate()
                 }

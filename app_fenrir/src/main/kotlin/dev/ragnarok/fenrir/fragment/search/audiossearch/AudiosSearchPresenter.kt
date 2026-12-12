@@ -231,25 +231,6 @@ class AudiosSearchPresenter(
             })
     }
 
-    fun fireGetLyrics(audio: Audio) {
-        setLoadingNow(true)
-
-        appendJob(
-            audioInteractor.getLyrics(accountId, audio)
-                .fromIOToMain({
-                    setLoadingNow(false)
-
-                    view?.onAudioLyricsReceived(
-                        it,
-                        audio
-                    )
-                }) {
-                    setLoadingNow(false)
-
-                    view?.showThrowable(it)
-                })
-    }
-
     fun firePrepareDownload(position: Int, audio: Audio) {
         tmpDownloadPos = position
         tmpDownloadAudio = audio

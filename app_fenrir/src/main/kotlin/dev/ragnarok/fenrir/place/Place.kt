@@ -213,6 +213,8 @@ open class Place : Parcelable {
         const val FEED_OWNERS = 103
         const val REACTED_PEERS = 104
         const val MESSAGES_READ_PEERS = 105
+        const val AUDIOS_LOCAL = 106
+        const val AUDIO_PLAYLISTS = 107
 
         @JvmField
         val CREATOR: Parcelable.Creator<Place> = object : Parcelable.Creator<Place> {

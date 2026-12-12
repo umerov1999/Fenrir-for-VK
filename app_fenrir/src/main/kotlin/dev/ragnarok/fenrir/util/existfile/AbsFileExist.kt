@@ -10,6 +10,7 @@ interface AbsFileExist {
     fun findRemoteAudios(context: Context)
     fun findLocalImages(photos: List<SelectablePhotoWrapper>): Flow<Boolean>
     fun addAudio(file: String)
+    fun removeAudio(file: String)
     fun addPhoto(file: String)
     fun findAllAudios(context: Context): Flow<Boolean>
     fun markExistPhotos(photos: List<SelectablePhotoWrapper>)
